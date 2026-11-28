@@ -23,3 +23,9 @@ Deployed on Vercel as a static site (framework preset "Other", no build command,
 - Contact email and phone on the Contact page
 - The contact form is not yet connected to an inbox
 - Captions for the gallery photos
+
+## Managing content
+
+- `/admin` is the admin portal: messages, pages, menu, gallery, events, resources and settings.
+- Opening the site with `?edit=1` while signed in as an admin turns on the visual editor (edit text, replace images, move, hide, add and delete sections).
+- Content is stored in a Supabase project (`config.js` holds its public URL and publishable key; access is controlled by row level security). `sb.js` is the small REST client, `cms.js` applies saved content to the public pages, `cms-edit.js` is the visual editor.

@@ -1,0 +1,258 @@
+/* ASAA admin portal */
+(function(){
+  var app=document.getElementById('app'),SB=window.SB,me='';
+  var BUILTIN=[['home','Home'],['about','About'],['work','Our work'],['academy','Academy'],['people','People'],['gallery','Gallery'],['events','Events'],['resources','Resources'],['partners','Partners'],['contact','Contact us']];
+  var DEFAULT_MENU=[{label:'About',href:'#about'},{label:'Our work',href:'#work'},{label:'Academy',href:'#academy'},{label:'People',href:'#people'},{label:'Gallery',href:'#gallery'},{label:'Events',href:'#events'},{label:'Resources',href:'#resources'},{label:'Partners',href:'#partners'},{label:'Contact us',href:'#contact',btn:true}];
+  var DEFAULT_WORDS=['Safe AI for Children','Research & Innovation','AI Literacy','Digital Safety','Responsible AI at Work','Safe AI for Consumers','Mental Health & Well-being','Deception and Crime','Environment & Resources','AI Policy & Governance'];
+  var TYPES=[['video','Video'],['blog','Blog'],['article','Article'],['document','Document'],['report','Report']];
+  var NAV=[['dashboard','Dashboard'],['messages','Messages'],['pages','Pages and sections'],['menu','Menu'],['gallery','Gallery'],['events','Events'],['resources','Resources'],['settings','Settings']];
+
+  /* ---------- helpers ---------- */
+  function el(tag,props,kids){var e=document.createElement(tag);if(props)Object.keys(props).forEach(function(k){var v=props[k];if(v==null||v===false)return;
+      if(k==='class')e.className=v;else if(k==='text')e.textContent=v;else if(k.slice(0,2)==='on')e.addEventListener(k.slice(2),v);else if(k in e&&k!=='list'&&k!=='type'&&k!=='for')e[k]=v;else e.setAttribute(k,v===true?'':v)});
+    (kids||[]).forEach(function(c){if(c!=null)e.appendChild(typeof c==='string'?document.createTextNode(c):c)});return e}
+  function toast(msg,err){[].forEach.call(document.querySelectorAll('.toast'),function(x){x.remove()});var t=el('div',{class:'toast'+(err?' err':''),role:'status',text:msg});document.body.appendChild(t);setTimeout(function(){t.remove()},err?6500:2600)}
+  function fail(e){if(e&&(e.status===401||e.status===403)){toast('Your session has ended. Please sign in again.',true);SB.signOut().then(boot);return}toast((e&&e.message)||'Something went wrong',true)}
+  function btn(label,cls,fn,extra){var p={class:'btn '+(cls||''),type:'button',text:label,onclick:fn};if(extra)Object.keys(extra).forEach(function(k){p[k]=extra[k]});return el('button',p)}
+  function field(parent,label,type,val,opts){opts=opts||{};var id='f'+Math.random().toString(36).slice(2,9),i;
+    if(type==='textarea'){i=el('textarea',{id:id});i.value=val||''}
+    else if(type==='select'){i=el('select',{id:id},(opts.options||[]).map(function(o){return el('option',{value:o[0],text:o[1]})}));if(val!=null)i.value=val}
+    else{i=el('input',{id:id,type:type||'text'});i.value=val||''}
+    if(opts.placeholder)i.placeholder=opts.placeholder;if(opts.required)i.required=true;if(opts.autocomplete)i.setAttribute('autocomplete',opts.autocomplete);if(opts.maxlength)i.maxLength=opts.maxlength;
+    var l=el('label',{class:'f',for:id,text:label});parent.appendChild(l);parent.appendChild(i);if(opts.hint)parent.appendChild(el('p',{class:'hint',text:opts.hint}));return i}
+  function check(parent,label,val){var i=el('input',{type:'checkbox'});i.checked=!!val;parent.appendChild(el('label',{class:'check'},[i,label]));return i}
+  function clean(html){var t=document.createElement('template');t.innerHTML=String(html||'');
+    [].forEach.call(t.content.querySelectorAll('script,style,object,embed,link,meta,base,iframe,form'),function(n){n.remove()});
+    [].forEach.call(t.content.querySelectorAll('*'),function(n){[].slice.call(n.attributes).forEach(function(a){if(/^on/i.test(a.name)||a.name==='style'||a.name==='class'||(/^(href|src)$/i.test(a.name)&&/^\s*javascript:/i.test(a.value)))n.removeAttribute(a.name)})});
+    return t.innerHTML.trim()}
+  function rte(parent,label,html){parent.appendChild(el('label',{class:'f',text:label}));var ed=el('div',{class:'rte',role:'textbox','aria-multiline':'true','aria-label':label});ed.contentEditable='true';ed.innerHTML=clean(html);
+    var tb=el('div',{class:'rtb'});[['Bold','bold'],['Italic','italic'],['Heading','formatBlock','h3'],['Paragraph','formatBlock','p'],['• List','insertUnorderedList'],['1. List','insertOrderedList'],['Quote','formatBlock','blockquote'],['Link','link'],['Clear format','removeFormat']].forEach(function(x){
+      var b=el('button',{type:'button',text:x[0]});b.addEventListener('mousedown',function(e){e.preventDefault()});
+      b.addEventListener('click',function(){ed.focus();if(x[1]==='link'){var u=prompt('Link address (for example https://…)');if(u)document.execCommand('createLink',false,u)}else document.execCommand(x[1],false,x[2]||null)});tb.appendChild(b)});
+    ed.addEventListener('paste',function(e){e.preventDefault();var t=(e.clipboardData||window.clipboardData).getData('text/plain');document.execCommand('insertText',false,t)});
+    parent.appendChild(tb);parent.appendChild(ed);return {get:function(){var v=clean(ed.innerHTML);return ed.textContent.trim()?v:''}}}
+  function imageField(parent,label,val,folder){parent.appendChild(el('label',{class:'f',text:label}));var cur=val||'',box=el('div',{class:'up'}),img=el('img',{alt:''}),inp=el('input',{type:'file',accept:'image/*','aria-label':label}),rm=btn('Remove','red sm',function(){cur='';draw()});
+    function draw(){img.hidden=!cur;rm.hidden=!cur;if(cur)img.src=cur}
+    inp.addEventListener('change',function(){var f=inp.files[0];inp.value='';if(!f)return;toast('Uploading…');SB.uploadImage(f,1600,folder||'images').then(function(u){cur=u;draw();toast('Image uploaded')}).catch(fail)});
+    box.appendChild(img);box.appendChild(inp);box.appendChild(rm);parent.appendChild(box);draw();return {get:function(){return cur}}}
+  function imagesField(parent,label,val,folder){parent.appendChild(el('label',{class:'f',text:label}));var list=(val||[]).slice(),th=el('div',{class:'thumbs'}),inp=el('input',{type:'file',accept:'image/*',multiple:true,'aria-label':label});
+    function draw(){th.textContent='';list.forEach(function(u,i){th.appendChild(el('div',null,[el('img',{src:u,alt:''}),el('button',{type:'button',text:'×','aria-label':'Remove photo',onclick:function(){list.splice(i,1);draw()}})]))})}
+    inp.addEventListener('change',function(){var fs=[].slice.call(inp.files);inp.value='';if(!fs.length)return;toast('Uploading '+fs.length+' photo'+(fs.length>1?'s':'')+'…');
+      fs.reduce(function(p,f){return p.then(function(){return SB.uploadImage(f,1600,folder||'images').then(function(u){list.push(u);draw()})})},Promise.resolve()).then(function(){toast('Uploaded')}).catch(fail)});
+    parent.appendChild(inp);parent.appendChild(th);draw();return {get:function(){return list}}}
+  function fmt(d,time){if(!d)return'';var x=new Date(String(d).length<=10?d+'T00:00:00':d);if(isNaN(x))return String(d);return x.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+(time?', '+x.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'')}
+  function page(title,sub,actions){var m=document.getElementById('main');m.textContent='';var hd=el('header',null,[el('div',null,[el('h1',{text:title,tabindex:'-1'}),sub?el('p',{text:sub}):null]),el('div',{class:'actions'},actions||[])]);m.appendChild(hd);return m}
+  function empty(title,text){return el('div',{class:'empty'},[el('b',{text:title}),el('span',{text:text})])}
+  function setting(key){return SB.select('settings','select=value&key=eq.'+key).then(function(r){return r&&r[0]?r[0].value:null})}
+  function saveSetting(key,value){return SB.upsert('settings',[{key:key,value:value,updated_at:new Date().toISOString()}],'key')}
+  function slugify(s){return String(s||'').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60)}
+
+  /* ---------- sign in ---------- */
+  function authScreen(mode,note){app.textContent='';var card=el('div',{class:'auth-card'});app.appendChild(el('div',{class:'auth'},[card]));
+    card.appendChild(el('img',{src:'/img/logo.png',alt:'AI Safety Alliance Africa'}));
+    var err=el('p',{class:'err',role:'alert'});
+    if(!SB||!SB.ready){card.appendChild(el('h1',{text:'Admin portal'}));card.appendChild(el('p',{class:'sub',text:'The site is not connected to its database yet.'}));return}
+    if(mode==='setup'){
+      card.appendChild(el('h1',{text:'Set your password'}));card.appendChild(el('p',{class:'sub',text:'Use the one-time setup code you were given. It also works if you forgot your password and were sent a new code.'}));
+      var f=el('form');var em=field(f,'Email address','email','',{required:true,autocomplete:'username'}),co=field(f,'Setup code','text','',{required:true,autocomplete:'off'}),p1=field(f,'New password','password','',{required:true,autocomplete:'new-password',hint:'At least 10 characters.'}),p2=field(f,'Repeat the new password','password','',{required:true,autocomplete:'new-password'});
+      var go=el('button',{class:'btn green',type:'submit',text:'Set password and sign in'});f.appendChild(el('div',{class:'formrow'},[go]));f.appendChild(err);
+      f.addEventListener('submit',function(e){e.preventDefault();err.textContent='';if(p1.value.length<10){err.textContent='Choose a password of at least 10 characters.';return}if(p1.value!==p2.value){err.textContent='The two passwords do not match.';return}
+        go.disabled=true;SB.rpc('claim_admin',{p_email:em.value.trim(),p_code:co.value.trim().toUpperCase(),p_password:p1.value}).then(function(){return SB.signIn(em.value.trim().toLowerCase(),p1.value)}).then(boot).catch(function(x){go.disabled=false;err.textContent=x.message})});
+      card.appendChild(f);card.appendChild(el('p',{style:'margin-top:18px'},[el('button',{class:'linkbtn',type:'button',text:'Back to sign in',onclick:function(){authScreen()}})]));em.focus();return}
+    card.appendChild(el('h1',{text:'Admin portal'}));card.appendChild(el('p',{class:'sub',text:'Sign in to manage the ASAA website.'}));
+    var f2=el('form'),e2=field(f2,'Email address','email','',{required:true,autocomplete:'username'}),pw=field(f2,'Password','password','',{required:true,autocomplete:'current-password'});
+    var go2=el('button',{class:'btn',type:'submit',text:'Sign in'});f2.appendChild(el('div',{class:'formrow'},[go2]));f2.appendChild(err);if(note)err.textContent=note;
+    f2.addEventListener('submit',function(e){e.preventDefault();err.textContent='';go2.disabled=true;SB.signIn(e2.value.trim().toLowerCase(),pw.value).then(boot).catch(function(x){go2.disabled=false;err.textContent=/invalid/i.test(x.message)?'That email and password do not match.':x.message})});
+    card.appendChild(f2);card.appendChild(el('p',{style:'margin-top:18px'},[el('button',{class:'linkbtn',type:'button',text:'First time here, or forgot your password?',onclick:function(){authScreen('setup')}})]));e2.focus()}
+
+  function boot(){if(!SB||!SB.ready){authScreen();return}var s=SB.session();if(!s){authScreen();return}
+    SB.rpc('is_admin').then(function(ok){if(ok!==true){SB.signOut().then(function(){authScreen(null,'This account is not allowed to manage the website.')});return}me=(SB.session()||{}).email||'';shell();route()}).catch(function(){SB.signOut().then(function(){authScreen()})})}
+
+  /* ---------- shell ---------- */
+  var badge=null;
+  function shell(){app.textContent='';var sh=el('div',{class:'shell'});
+    var nav=el('nav',{'aria-label':'Admin sections'});NAV.forEach(function(n){var a=el('a',{class:'nl',href:'#'+n[0],'data-n':n[0]},[el('span',{text:n[1]})]);if(n[0]==='messages'){badge=el('span',{class:'badge',hidden:true});a.appendChild(badge)}nav.appendChild(a)});
+    var side=el('aside',{class:'side',id:'side'},[el('div',{class:'brand'},[el('img',{src:'/img/mark.png',alt:''}),el('div',null,['ASAA website',el('small',{text:'Admin portal'})])]),nav,
+      el('div',{class:'foot'},[el('a',{class:'nl',href:'/?edit=1',text:'Edit the website'}),el('a',{class:'nl',href:'/',target:'_blank',rel:'noopener',text:'View the website'}),el('p',{class:'who',text:me}),el('button',{class:'nl',type:'button',text:'Sign out',onclick:function(){SB.signOut().then(function(){authScreen()})}})])]);
+    var top=el('div',{class:'topbar'},[el('b',{text:'ASAA admin'}),el('button',{type:'button',text:'Menu','aria-controls':'side','aria-expanded':'false',onclick:function(e){var o=sh.classList.toggle('open');e.currentTarget.setAttribute('aria-expanded',o)}})]);
+    var main=el('main',{class:'main',id:'main'});
+    sh.appendChild(side);sh.appendChild(el('div',null,[top,main]));app.appendChild(sh);
+    side.addEventListener('click',function(e){if(e.target.closest('a,button'))sh.classList.remove('open')});
+    main.addEventListener('click',function(){sh.classList.remove('open')});
+    refreshBadge()}
+  function refreshBadge(){SB.select('messages','select=id&is_read=eq.false&archived=eq.false').then(function(r){if(!badge)return;badge.hidden=!r.length;badge.textContent=r.length}).catch(function(){})}
+  var VIEWS={};
+  function route(){if(!document.getElementById('main'))return;var hsh=location.hash.slice(1)||'dashboard',name=hsh.split('/')[0];if(!VIEWS[name])name='dashboard';
+    [].forEach.call(document.querySelectorAll('.side a[data-n]'),function(a){if(a.getAttribute('data-n')===name)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+    VIEWS[name](hsh.split('/').slice(1).join('/'));window.scrollTo(0,0)}
+  addEventListener('hashchange',route);
+
+  /* ---------- dashboard ---------- */
+  VIEWS.dashboard=function(){var m=page('Dashboard','Everything on the ASAA website is managed from here.',[el('a',{class:'btn green',href:'/?edit=1',text:'Edit the website'})]);
+    var stats=el('div',{class:'grid stats'}),latest=el('div',{class:'card'},[el('h2',{text:'Latest messages'}),el('p',{text:'Sent through the Contact us form.'})]);m.appendChild(stats);m.appendChild(latest);
+    m.appendChild(el('div',{class:'card'},[el('h2',{text:'How it works'}),el('p',{text:'Two places do everything.'}),
+      el('p',{},[el('b',{text:'Edit the website '}),'opens the live site in edit mode. Click any text to change it, click an image to replace it, and use the small toolbar on each section to move, hide, add or delete sections. Press Save changes when you are done.']),
+      el('p',{style:'margin-top:10px'},[el('b',{text:'This portal '}),'holds everything else: messages, pages, the menu, gallery photos, events, resources and settings.'])]));
+    Promise.all([SB.select('messages','select=id,name,email,message,is_read,created_at&archived=eq.false&order=created_at.desc'),SB.select('events','select=id'),SB.select('resources','select=id'),SB.select('gallery','select=id'),SB.select('pages','select=id')]).then(function(r){
+      var unread=r[0].filter(function(x){return !x.is_read}).length;
+      [[unread,'Unread messages','messages',unread>0],[r[1].length,'Events','events'],[r[2].length,'Resources','resources'],[r[3].length,'Gallery photos','gallery'],[r[4].length,'Extra pages','pages']].forEach(function(s){stats.appendChild(el('a',{class:'stat'+(s[3]?' hot':''),href:'#'+s[2]},[el('b',{text:String(s[0])}),el('span',{text:s[1]})]))});
+      if(!r[0].length)latest.appendChild(empty('No messages yet','Messages from the Contact us form will appear here.'));
+      else{var rows=el('div',{class:'rows'});r[0].slice(0,5).forEach(function(x){rows.appendChild(el('div',{class:'row'},[el('div',{class:'t'},[el('b',{text:x.name+(x.is_read?'':'  •  new')}),el('small',{text:x.message.slice(0,120)})]),el('small',{text:fmt(x.created_at,true)})]))});latest.appendChild(rows);latest.appendChild(el('div',{class:'formrow'},[el('a',{class:'btn ghost sm',href:'#messages',text:'Open all messages'})]))}
+    }).catch(fail)};
+
+  /* ---------- messages ---------- */
+  VIEWS.messages=function(){var arch=false,m=page('Messages','Messages people send through the Contact us form.');
+    var tabs=el('div',{class:'tabs',role:'group','aria-label':'Message folder'}),card=el('div',{class:'card'});m.appendChild(tabs);m.appendChild(card);
+    [['Inbox',false],['Archived',true]].forEach(function(t){tabs.appendChild(el('button',{type:'button',text:t[0],'aria-pressed':String(t[1]===arch),onclick:function(e){arch=t[1];[].forEach.call(tabs.children,function(b){b.setAttribute('aria-pressed',String(b===e.currentTarget))});load()}}))});
+    function load(){SB.select('messages','select=*&archived=eq.'+arch+'&order=created_at.desc').then(function(list){card.textContent='';
+      if(!list.length){card.appendChild(empty(arch?'Nothing archived':'No messages yet',arch?'Messages you archive are kept here.':'When someone sends the Contact us form, the message arrives here.'));return}
+      list.forEach(function(x){var box=el('div',{class:'msg'+(x.is_read?' read':'')}),body=el('div',{class:'body',hidden:true});
+        var head=el('button',{type:'button','aria-expanded':'false'},[el('span',{class:'dot','aria-hidden':'true'}),el('span',{class:'mh'},[el('b',{text:x.name+(x.is_read?'':' (new)')}),el('span',{text:x.message})]),el('time',{text:fmt(x.created_at,true)})]);
+        head.addEventListener('click',function(){var open=body.hidden;body.hidden=!open;head.setAttribute('aria-expanded',String(open));
+          if(open&&!x.is_read){x.is_read=true;box.classList.add('read');head.querySelector('b').textContent=x.name;SB.update('messages','id=eq.'+x.id,{is_read:true}).then(refreshBadge).catch(fail)}});
+        var dl=el('dl');[['From',x.name],['Email',x.email],['Organisation',x.organisation],['Interested in',x.interest],['Received',fmt(x.created_at,true)]].forEach(function(d){if(d[1]){dl.appendChild(el('dt',{text:d[0]}));dl.appendChild(el('dd',{text:d[1]}))}});
+        body.appendChild(dl);body.appendChild(el('p',{class:'text',text:x.message}));
+        body.appendChild(el('div',{class:'formrow'},[el('a',{class:'btn sm',href:'mailto:'+encodeURIComponent(x.email)+'?subject='+encodeURIComponent('Re: your message to AI Safety Alliance Africa'),text:'Reply by email'}),
+          btn(x.is_read?'Mark as unread':'Mark as read','ghost sm',function(){SB.update('messages','id=eq.'+x.id,{is_read:!x.is_read}).then(function(){refreshBadge();load()}).catch(fail)}),
+          btn(arch?'Move back to inbox':'Archive','ghost sm',function(){SB.update('messages','id=eq.'+x.id,{archived:!arch,is_read:true}).then(function(){toast(arch?'Moved to inbox':'Archived');refreshBadge();load()}).catch(fail)}),
+          btn('Delete','red sm',function(){if(confirm('Delete this message for good?'))SB.remove('messages','id=eq.'+x.id).then(function(){toast('Message deleted');refreshBadge();load()}).catch(fail)})]));
+        box.appendChild(head);box.appendChild(body);card.appendChild(box)})}).catch(fail)}
+    load()};
+
+  /* ---------- pages ---------- */
+  VIEWS.pages=function(arg){if(arg==='new'||arg.indexOf('edit/')===0)return pageForm(arg==='new'?null:arg.slice(5));
+    var m=page('Pages and sections','Show or hide pages, add your own pages, and open any page to edit its sections.',[el('a',{class:'btn green',href:'#pages/new',text:'+ New page'})]);
+    var c1=el('div',{class:'card'},[el('h2',{text:'Main pages'}),el('p',{text:'A hidden page disappears from the menu and cannot be opened by visitors.'})]),c2=el('div',{class:'card'},[el('h2',{text:'Your pages'}),el('p',{text:'Pages you create. Build them from sections in the visual editor, then add them to the menu.'})]);m.appendChild(c1);m.appendChild(c2);
+    Promise.all([setting('hidden_pages'),SB.select('pages','select=*&order=title'),setting('menu')]).then(function(r){var hidden=r[0]||[],menu=r[2];
+      var rows=el('div',{class:'rows'});BUILTIN.forEach(function(b){var off=hidden.indexOf(b[0])>=0;
+        rows.appendChild(el('div',{class:'row'},[el('div',{class:'t'},[el('b',{text:b[1]}),el('small',{text:b[0]==='home'?'/':'/#'+b[0]})]),el('span',{class:'pill'+(off?' off':''),text:off?'Hidden':'Visible'}),
+          el('a',{class:'btn sm',href:'/?edit=1#'+b[0],text:'Edit sections'}),
+          b[0]==='home'?null:btn(off?'Show':'Hide','ghost sm',function(){var h=hidden.filter(function(x){return x!==b[0]});if(!off)h.push(b[0]);saveSetting('hidden_pages',h).then(function(){toast(off?b[1]+' is visible again':b[1]+' is now hidden');VIEWS.pages('')}).catch(fail)})]))});c1.appendChild(rows);
+      if(!r[1].length){c2.appendChild(empty('No extra pages yet','Use New page to create one.'));return}
+      var rows2=el('div',{class:'rows'});r[1].forEach(function(p){
+        rows2.appendChild(el('div',{class:'row'},[el('div',{class:'t'},[el('b',{text:p.title}),el('small',{text:'/#p/'+p.slug})]),el('span',{class:'pill'+(p.published?'':' off'),text:p.published?'Published':'Draft'}),
+          el('a',{class:'btn sm',href:'/?edit=1#p/'+p.slug,text:'Edit sections'}),el('a',{class:'btn ghost sm',href:'#pages/edit/'+p.id,text:'Details'}),
+          btn('Add to menu','ghost sm',function(){var mn=(menu&&menu.length?menu:DEFAULT_MENU).slice();if(mn.some(function(i){return i.href==='#p/'+p.slug})){toast('This page is already in the menu');return}
+            var at=mn.length;mn.forEach(function(i,n){if(i.btn&&at===mn.length)at=n});mn.splice(at,0,{label:p.title,href:'#p/'+p.slug});saveSetting('menu',mn).then(function(){menu=mn;toast('Added to the menu')}).catch(fail)}),
+          btn('Delete','red sm',function(){if(!confirm('Delete the page "'+p.title+'" and all its sections?'))return;SB.remove('pages','id=eq.'+p.id).then(function(){if(menu){var mn=menu.filter(function(i){return i.href!=='#p/'+p.slug});if(mn.length!==menu.length)return saveSetting('menu',mn)}}).then(function(){toast('Page deleted');VIEWS.pages('')}).catch(fail)})]))});c2.appendChild(rows2)}).catch(fail)};
+  function pageForm(id){(id?SB.select('pages','select=*&id=eq.'+id):Promise.resolve([{}])).then(function(r){var p=r[0]||{},m=page(id?'Page details':'New page',id?'Change the title, address or visibility of this page.':'Give the page a title. You will add its sections next.');
+      var f=el('form',{class:'card'}),t=field(f,'Page title','text',p.title,{required:true,maxlength:200}),s=field(f,'Address','text',p.slug,{required:true,maxlength:60,hint:'Lowercase letters, numbers and dashes. The page opens at /#p/address'}),sub=field(f,'Short introduction under the title (optional)','textarea',p.subtitle),pub=check(f,'Published (visitors can open it)',id?p.published:true);
+      sub.style.minHeight='70px';var touched=!!id;s.addEventListener('input',function(){touched=true});t.addEventListener('input',function(){if(!touched)s.value=slugify(t.value)});
+      f.appendChild(el('div',{class:'formrow'},[el('button',{class:'btn green',type:'submit',text:id?'Save':'Create page'}),el('a',{class:'btn ghost',href:'#pages',text:'Cancel'})]));
+      f.addEventListener('submit',function(e){e.preventDefault();var row={title:t.value.trim(),slug:slugify(s.value),subtitle:sub.value.trim()||null,published:pub.checked,updated_at:new Date().toISOString()};
+        if(!row.slug){toast('Please give the page an address',true);return}
+        (id?SB.update('pages','id=eq.'+id,row):SB.insert('pages',row)).then(function(){toast(id?'Saved':'Page created');if(!id&&confirm('Page created. Open it in the visual editor now to add sections?')){location.href='/?edit=1#p/'+row.slug;return}location.hash='#pages'}).catch(function(x){if(/duplicate|unique/i.test(x.message))toast('Another page already uses that address',true);else fail(x)})});
+      m.appendChild(f);t.focus()}).catch(fail)}
+
+  /* ---------- menu ---------- */
+  VIEWS.menu=function(){var m=page('Menu','Choose which links appear in the top menu and the footer, and in what order.');var card=el('div',{class:'card'});m.appendChild(card);
+    Promise.all([setting('menu'),SB.select('pages','select=slug,title&order=title')]).then(function(r){var items=(r[0]&&r[0].length?r[0]:DEFAULT_MENU).map(function(i){return {label:i.label,href:i.href,btn:!!i.btn,hidden:!!i.hidden}}),pages=r[1];
+      var dests=BUILTIN.map(function(b){return ['#'+b[0],b[1]]}).concat(pages.map(function(p){return ['#p/'+p.slug,'Page: '+p.title]})).concat([['custom','Another address (link)…']]);
+      var list=el('div');card.appendChild(list);
+      function draw(){list.textContent='';if(!items.length)list.appendChild(empty('The menu is empty','Add an item below.'));
+        items.forEach(function(it,i){var known=dests.some(function(d){return d[0]===it.href});
+          var up=el('button',{class:'iconbtn',type:'button',text:'↑','aria-label':'Move '+it.label+' up',disabled:i===0,onclick:function(){items.splice(i-1,0,items.splice(i,1)[0]);draw()}}),dn=el('button',{class:'iconbtn',type:'button',text:'↓','aria-label':'Move '+it.label+' down',disabled:i===items.length-1,onclick:function(){items.splice(i+1,0,items.splice(i,1)[0]);draw()}});
+          var lab=el('input',{type:'text','aria-label':'Menu label',value:it.label});lab.addEventListener('input',function(){it.label=lab.value});
+          var sel=el('select',{'aria-label':'Where it goes'},dests.map(function(d){return el('option',{value:d[0],text:d[1]})}));sel.value=known?it.href:'custom';
+          var url=el('input',{type:'text','aria-label':'Link address',placeholder:'https://…',value:known?'':it.href,hidden:known});url.addEventListener('input',function(){it.href=url.value.trim()});
+          sel.addEventListener('change',function(){if(sel.value==='custom'){url.hidden=false;it.href=url.value.trim();url.focus()}else{url.hidden=true;it.href=sel.value}});
+          var dest=el('div',{class:'dest'},[sel,url]);url.style.marginTop='6px';
+          var show=el('input',{type:'checkbox'});show.checked=!it.hidden;show.addEventListener('change',function(){it.hidden=!show.checked});
+          var hi=el('input',{type:'checkbox'});hi.checked=it.btn;hi.addEventListener('change',function(){it.btn=hi.checked});
+          list.appendChild(el('div',{class:'mrow'},[el('div',{class:'mv'},[up,dn]),lab,dest,el('span'),el('div',{class:'mo'},[el('label',{class:'check'},[show,'Show in menu']),el('label',{class:'check'},[hi,'Show as a button']),btn('Remove','red sm',function(){items.splice(i,1);draw()})])]))})}
+      draw();
+      card.appendChild(el('div',{class:'formrow'},[btn('Save menu','green',function(){var bad=items.filter(function(i){return !i.label.trim()||!i.href});if(bad.length){toast('Every menu item needs a label and a destination',true);return}
+          saveSetting('menu',items.map(function(i){var o={label:i.label.trim(),href:i.href};if(i.btn)o.btn=true;if(i.hidden)o.hidden=true;return o})).then(function(){toast('Menu saved. It is live.')}).catch(fail)}),
+        btn('+ Add item','ghost',function(){items.push({label:'New item',href:'#home',btn:false,hidden:false});draw()}),
+        btn('Reset to the original menu','ghost',function(){if(confirm('Put the original menu back?')){items=DEFAULT_MENU.map(function(i){return {label:i.label,href:i.href,btn:!!i.btn,hidden:false}});draw();toast('Original menu restored. Press Save menu to keep it.')}})]))}).catch(fail)};
+
+  /* ---------- gallery ---------- */
+  VIEWS.gallery=function(){var inp=el('input',{type:'file',accept:'image/*',multiple:true,hidden:true}),m=page('Gallery','Photos shown on the Gallery page. Add, caption, reorder or remove them.',[btn('+ Upload photos','green',function(){inp.click()})]);
+    var grid=el('div',{class:'gal'});m.appendChild(inp);m.appendChild(grid);var list=[];
+    inp.addEventListener('change',function(){var fs=[].slice.call(inp.files);inp.value='';if(!fs.length)return;var n=0,base=list.reduce(function(a,g){return Math.max(a,g.sort)},0);
+      toast('Uploading '+fs.length+' photo'+(fs.length>1?'s':'')+'. Please keep this page open…');
+      fs.reduce(function(p,f){return p.then(function(){return Promise.all([SB.uploadImage(f,1600,'gallery'),SB.uploadImage(f,760,'gallery')]).then(function(u){n++;return SB.insert('gallery',{url:u[0],thumb:u[1],sort:base+n})})})},Promise.resolve()).then(function(){toast(n+' photo'+(n>1?'s':'')+' added');load()}).catch(function(e){fail(e);load()})});
+    function reorder(){return Promise.all(list.map(function(g,i){if(g.sort===i+1)return null;g.sort=i+1;return SB.update('gallery','id=eq.'+g.id,{sort:i+1})}))}
+    function draw(){grid.textContent='';if(!list.length){grid.appendChild(empty('No photos yet','Use Upload photos to add some.'));return}
+      list.forEach(function(g,i){var cap=el('input',{type:'text',placeholder:'Caption (optional)','aria-label':'Caption for photo '+(i+1),value:g.caption||''});
+        cap.addEventListener('change',function(){var v=cap.value.trim()||null;SB.update('gallery','id=eq.'+g.id,{caption:v}).then(function(){g.caption=v;toast('Caption saved')}).catch(fail)});
+        grid.appendChild(el('div',{class:'gcard'},[el('img',{src:g.thumb||g.url,alt:g.caption||'Photo '+(i+1),loading:'lazy'}),el('div',{class:'gi'},[cap,el('div',{class:'gb'},[
+          btn('←','ghost',function(){list.splice(i-1,0,list.splice(i,1)[0]);draw();reorder().catch(fail)},{'aria-label':'Move photo '+(i+1)+' earlier',disabled:i===0}),
+          btn('→','ghost',function(){list.splice(i+1,0,list.splice(i,1)[0]);draw();reorder().catch(fail)},{'aria-label':'Move photo '+(i+1)+' later',disabled:i===list.length-1}),
+          btn('Delete','red',function(){if(confirm('Remove this photo from the gallery?'))SB.remove('gallery','id=eq.'+g.id).then(function(){toast('Photo removed');load()}).catch(fail)})])])]))})}
+    function load(){SB.select('gallery','select=*&order=sort,created_at').then(function(r){list=r;draw()}).catch(fail)}
+    load()};
+
+  /* ---------- events ---------- */
+  VIEWS.events=function(arg){if(arg==='new'||arg.indexOf('edit/')===0)return eventForm(arg==='new'?null:arg.slice(5));
+    var m=page('Events','Events with a date in the past appear under Past events. Future dates appear under Upcoming events.',[el('a',{class:'btn green',href:'#events/new',text:'+ New event'})]);var card=el('div',{class:'card'});m.appendChild(card);
+    SB.select('events','select=*&order=event_date.desc.nullslast').then(function(list){if(!list.length){card.appendChild(empty('No events yet','Use New event to add your first one.'));return}
+      var today=new Date().toISOString().slice(0,10),rows=el('div',{class:'rows'});
+      list.forEach(function(x){var up=x.event_date&&x.event_date>=today;rows.appendChild(el('div',{class:'row'},[x.cover?el('img',{class:'th',src:x.cover,alt:''}):el('span',{class:'th'}),el('div',{class:'t'},[el('b',{text:x.title}),el('small',{text:[fmt(x.event_date)||'No date',x.location].filter(Boolean).join(' · ')})]),
+        el('span',{class:'pill'+(up?' new':''),text:up?'Upcoming':'Past'}),x.published?null:el('span',{class:'pill off',text:'Draft'}),el('a',{class:'btn sm',href:'#events/edit/'+x.id,text:'Edit'}),
+        btn('Delete','red sm',function(){if(confirm('Delete the event "'+x.title+'"?'))SB.remove('events','id=eq.'+x.id).then(function(){toast('Event deleted');VIEWS.events('')}).catch(fail)})]))});card.appendChild(rows)}).catch(fail)};
+  function eventForm(id){(id?SB.select('events','select=*&id=eq.'+id):Promise.resolve([{}])).then(function(r){var x=r[0]||{},m=page(id?'Edit event':'New event','Fill in what you have. Only the title is required.');
+      var f=el('form',{class:'card'}),t=field(f,'Event title','text',x.title,{required:true,maxlength:300}),two=el('div',{class:'two'}),a=el('div'),b=el('div');two.appendChild(a);two.appendChild(b);f.appendChild(two);
+      var d=field(a,'Date','date',x.event_date),loc=field(b,'Place','text',x.location,{placeholder:'For example: Kampala, Uganda'}),sum=field(f,'Short summary','textarea',x.summary,{hint:'One or two sentences shown on the event card.'});sum.style.minHeight='70px';
+      var body=rte(f,'Full write-up',x.body),cover=imageField(f,'Cover photo',x.cover,'events'),photos=imagesField(f,'More photos from the event',x.photos,'events'),pub=check(f,'Published (visible on the website)',id?x.published:true);
+      f.appendChild(el('div',{class:'formrow'},[el('button',{class:'btn green',type:'submit',text:id?'Save event':'Add event'}),el('a',{class:'btn ghost',href:'#events',text:'Cancel'})]));
+      f.addEventListener('submit',function(e){e.preventDefault();var row={title:t.value.trim(),event_date:d.value||null,location:loc.value.trim()||null,summary:sum.value.trim()||null,body:body.get()||null,cover:cover.get()||null,photos:photos.get(),published:pub.checked};
+        (id?SB.update('events','id=eq.'+id,row):SB.insert('events',row)).then(function(){toast('Event saved');location.hash='#events'}).catch(fail)});
+      m.appendChild(f);t.focus()}).catch(fail)}
+
+  /* ---------- resources ---------- */
+  var resType='all';
+  VIEWS.resources=function(arg){if(arg==='new'||arg.indexOf('edit/')===0)return resForm(arg==='new'?null:arg.slice(5));
+    var m=page('Resources','Videos, blogs, articles, documents and reports for visitors to watch, read or download.',[el('a',{class:'btn green',href:'#resources/new',text:'+ New resource'})]);
+    var tabs=el('div',{class:'tabs',role:'group','aria-label':'Filter by type'}),card=el('div',{class:'card'});m.appendChild(tabs);m.appendChild(card);
+    SB.select('resources','select=*&order=published_on.desc.nullslast,created_at.desc').then(function(all){
+      function draw(){card.textContent='';var list=all.filter(function(x){return resType==='all'||x.type===resType});
+        if(!list.length){card.appendChild(empty(all.length?'Nothing of this type yet':'No resources yet','Use New resource to add one.'));return}
+        var rows=el('div',{class:'rows'});list.forEach(function(x){var tn=x.type;TYPES.forEach(function(t){if(t[0]===x.type)tn=t[1]});
+          rows.appendChild(el('div',{class:'row'},[x.cover?el('img',{class:'th',src:x.cover,alt:''}):el('span',{class:'th'}),el('div',{class:'t'},[el('b',{text:x.title}),el('small',{text:[fmt(x.published_on),x.file?'Has a file to download':'',x.link?'Has a link':''].filter(Boolean).join(' · ')})]),
+            el('span',{class:'pill',text:tn}),x.published?null:el('span',{class:'pill off',text:'Draft'}),el('a',{class:'btn sm',href:'#resources/edit/'+x.id,text:'Edit'}),
+            btn('Delete','red sm',function(){if(confirm('Delete "'+x.title+'"?'))SB.remove('resources','id=eq.'+x.id).then(function(){toast('Resource deleted');VIEWS.resources('')}).catch(fail)})]))});card.appendChild(rows)}
+      [['all','All']].concat(TYPES).forEach(function(t){tabs.appendChild(el('button',{type:'button',text:t[1]+(t[0]==='all'?'':'s'),'aria-pressed':String(t[0]===resType),onclick:function(e){resType=t[0];[].forEach.call(tabs.children,function(b){b.setAttribute('aria-pressed',String(b===e.currentTarget))});draw()}}))});draw()}).catch(fail)};
+  function resForm(id){(id?SB.select('resources','select=*&id=eq.'+id):Promise.resolve([{}])).then(function(r){var x=r[0]||{},m=page(id?'Edit resource':'New resource','Choose the type first. The fields below adjust to it.');
+      var f=el('form',{class:'card'}),two=el('div',{class:'two'}),a=el('div'),b=el('div');two.appendChild(a);two.appendChild(b);f.appendChild(two);
+      var ty=field(a,'Type','select',x.type||(resType!=='all'?resType:'blog'),{options:TYPES}),d=field(b,'Date published','date',x.published_on||new Date().toISOString().slice(0,10));
+      var t=field(f,'Title','text',x.title,{required:true,maxlength:300}),sum=field(f,'Short summary','textarea',x.summary,{hint:'One or two sentences shown on the card.'});sum.style.minHeight='70px';
+      var linkWrap=el('div'),link=field(linkWrap,'Link','url',x.link,{placeholder:'https://…'}),linkHint=el('p',{class:'hint'});linkWrap.appendChild(linkHint);f.appendChild(linkWrap);
+      var fileWrap=el('div');fileWrap.appendChild(el('label',{class:'f',text:'File to download (PDF, Word, PowerPoint and so on, up to 50 MB)'}));var file=x.file||'',fileNow=el('p',{class:'hint'}),fin=el('input',{type:'file','aria-label':'File to download'}),frm=btn('Remove file','red sm',function(){file='';drawFile()});
+      function drawFile(){fileNow.textContent='';frm.hidden=!file;if(file){fileNow.appendChild(document.createTextNode('Current file: '));fileNow.appendChild(el('a',{href:file,target:'_blank',rel:'noopener',text:decodeURIComponent(file.split('/').pop())}))}}
+      fin.addEventListener('change',function(){var fl=fin.files[0];fin.value='';if(!fl)return;if(fl.size>50*1024*1024){toast('That file is larger than 50 MB',true);return}toast('Uploading file…');SB.uploadFile(fl,'files').then(function(u){file=u;drawFile();toast('File uploaded')}).catch(fail)});
+      fileWrap.appendChild(el('div',{class:'up'},[fin,frm]));fileWrap.appendChild(fileNow);f.appendChild(fileWrap);drawFile();
+      var body=rte(f,'Text',x.body),cover=imageField(f,'Cover image',x.cover,'resources'),pub=check(f,'Published (visible on the website)',id?x.published:true);
+      function adapt(){var v=ty.value;link.previousSibling.textContent=v==='video'?'Video link (YouTube or Vimeo)':'Link to the original (optional)';linkHint.textContent=v==='video'?'Paste the address of the video. It will play on the website.':'If this was published elsewhere, paste its address.';fileWrap.hidden=v==='video'}
+      ty.addEventListener('change',adapt);adapt();
+      f.appendChild(el('div',{class:'formrow'},[el('button',{class:'btn green',type:'submit',text:id?'Save resource':'Add resource'}),el('a',{class:'btn ghost',href:'#resources',text:'Cancel'})]));
+      f.addEventListener('submit',function(e){e.preventDefault();var row={type:ty.value,title:t.value.trim(),published_on:d.value||null,summary:sum.value.trim()||null,link:link.value.trim()||null,file:ty.value==='video'?null:(file||null),body:body.get()||null,cover:cover.get()||null,published:pub.checked};
+        (id?SB.update('resources','id=eq.'+id,row):SB.insert('resources',row)).then(function(){toast('Resource saved');location.hash='#resources'}).catch(fail)});
+      m.appendChild(f);t.focus()}).catch(fail)}
+
+  /* ---------- settings ---------- */
+  VIEWS.settings=function(){var m=page('Settings','Contact details, the hero words, and who can sign in.');
+    Promise.all([setting('contact'),setting('hero_words'),SB.select('admins','select=email,setup_expires,created_at&order=created_at')]).then(function(r){
+      var c=r[0]||{},f1=el('form',{class:'card'},[el('h2',{text:'Contact details'}),el('p',{text:'Shown on the Contact us page.'})]),em=field(f1,'Email address','email',c.email),ph=field(f1,'Phone number','tel',c.phone,{placeholder:'+256 …'});
+      f1.appendChild(el('div',{class:'formrow'},[el('button',{class:'btn green',type:'submit',text:'Save contact details'})]));
+      f1.addEventListener('submit',function(e){e.preventDefault();saveSetting('contact',{email:em.value.trim(),phone:ph.value.trim()}).then(function(){toast('Contact details saved')}).catch(fail)});m.appendChild(f1);
+
+      var f2=el('form',{class:'card'},[el('h2',{text:'Hero words'}),el('p',{text:'The words that rise in the animation at the top of the home page. One per line.'})]),w=field(f2,'Words','textarea',(r[1]&&r[1].length?r[1]:DEFAULT_WORDS).join('\n'));w.style.minHeight='230px';
+      f2.appendChild(el('div',{class:'formrow'},[el('button',{class:'btn green',type:'submit',text:'Save words'})]));
+      f2.addEventListener('submit',function(e){e.preventDefault();var list=w.value.split('\n').map(function(s){return s.trim()}).filter(Boolean);if(!list.length){toast('Add at least one word',true);return}saveSetting('hero_words',list).then(function(){toast('Hero words saved')}).catch(fail)});m.appendChild(f2);
+
+      var c3=el('div',{class:'card'},[el('h2',{text:'People who can sign in'}),el('p',{text:'Each admin has full control of the website. To add someone, enter their email and pass them the one-time setup code that appears.'})]),rows=el('div',{class:'rows'}),out=el('div');
+      r[2].forEach(function(a){var self=a.email===me.toLowerCase();rows.appendChild(el('div',{class:'row'},[el('div',{class:'t'},[el('b',{text:a.email+(self?' (you)':'')}),el('small',{text:a.setup_expires?'Has a setup code waiting, valid until '+fmt(a.setup_expires,true):'Added '+fmt(a.created_at)})]),
+        btn('New setup code','ghost sm',function(){if(confirm('Create a new setup code for '+a.email+'? They can use it to set a new password.'))invite(a.email)}),
+        self?null:btn('Remove','red sm',function(){if(confirm('Remove '+a.email+'? They will no longer be able to manage the website.'))SB.remove('admins','email=eq.'+encodeURIComponent(a.email)).then(function(){toast('Admin removed');VIEWS.settings()}).catch(fail)})]))});
+      c3.appendChild(rows);var f3=el('form'),ne=field(f3,'Add an admin by email','email','',{required:true});f3.appendChild(el('div',{class:'formrow'},[el('button',{class:'btn',type:'submit',text:'Add admin'})]));
+      function invite(email){SB.rpc('admin_invite',{p_email:email}).then(function(code){out.textContent='';out.appendChild(el('div',{class:'note',style:'margin-top:16px'},[el('b',{text:'Setup code for '+String(email).toLowerCase()}),el('br'),el('span',{class:'code',text:code}),el('br'),'Give this code to them privately. At '+location.origin+'/admin they choose "First time here, or forgot your password?" and enter their email, this code and a new password. The code works once and expires in 7 days. It will not be shown again.']));ne.value=''}).catch(fail)}
+      f3.addEventListener('submit',function(e){e.preventDefault();invite(ne.value.trim())});c3.appendChild(f3);c3.appendChild(out);m.appendChild(c3);
+
+      var f4=el('form',{class:'card'},[el('h2',{text:'Change your password'}),el('p',{text:'Signed in as '+me+'.'})]),p1=field(f4,'New password','password','',{required:true,autocomplete:'new-password',hint:'At least 10 characters.'}),p2=field(f4,'Repeat the new password','password','',{required:true,autocomplete:'new-password'});
+      f4.appendChild(el('div',{class:'formrow'},[el('button',{class:'btn',type:'submit',text:'Change password'})]));
+      f4.addEventListener('submit',function(e){e.preventDefault();if(p1.value.length<10){toast('Choose a password of at least 10 characters',true);return}if(p1.value!==p2.value){toast('The two passwords do not match',true);return}SB.setPassword(p1.value).then(function(){p1.value=p2.value='';toast('Password changed')}).catch(fail)});m.appendChild(f4);
+    }).catch(fail)};
+
+  boot();
+})();
