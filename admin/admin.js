@@ -1,8 +1,8 @@
 /* ASAA admin portal */
 (function(){
   var app=document.getElementById('app'),SB=window.SB,me='';
-  var BUILTIN=[['home','Home'],['about','About'],['work','Our work'],['academy','Academy'],['people','People'],['gallery','Gallery'],['events','Events'],['resources','Resources'],['partners','Partners'],['contact','Contact us']];
-  var DEFAULT_MENU=[{label:'About',href:'#about'},{label:'Our work',href:'#work'},{label:'Academy',href:'#academy'},{label:'People',href:'#people'},{label:'Gallery',href:'#gallery'},{label:'Events',href:'#events'},{label:'Resources',href:'#resources'},{label:'Partners',href:'#partners'},{label:'Contact us',href:'#contact',btn:true}];
+  var BUILTIN=[['home','Home'],['about','About'],['work','Our work'],['academy','Academy'],['people','People'],['gallery','Gallery'],['events','Events'],['resources','Resources'],['contact','Contact us']];
+  var DEFAULT_MENU=[{label:'About',href:'#about'},{label:'Our work',href:'#work'},{label:'Academy',href:'#academy'},{label:'People',href:'#people'},{label:'Gallery',href:'#gallery'},{label:'Events',href:'#events'},{label:'Resources',href:'#resources'},{label:'Contact us',href:'#contact',btn:true}];
   var DEFAULT_WORDS=['Safe AI for Children','Research & Innovation','AI Literacy','Digital Safety','Responsible AI at Work','Safe AI for Consumers','Mental Health & Well-being','Deception and Crime','Environment & Resources','AI Policy & Governance'];
   var TYPES=[['video','Video'],['blog','Blog'],['article','Article'],['document','Document'],['report','Report']];
   var NAV=[['dashboard','Dashboard'],['messages','Messages'],['pages','Pages and sections'],['menu','Menu'],['gallery','Gallery'],['events','Events'],['resources','Resources'],['settings','Settings']];
@@ -45,6 +45,10 @@
   function empty(title,text){return el('div',{class:'empty'},[el('b',{text:title}),el('span',{text:text})])}
   function setting(key){return SB.select('settings','select=value&key=eq.'+key).then(function(r){return r&&r[0]?r[0].value:null})}
   function saveSetting(key,value){return SB.upsert('settings',[{key:key,value:value,updated_at:new Date().toISOString()}],'key')}
+  var UDOM='@users.asaa.invalid';
+  function toEmail(u){u=String(u||'').trim().toLowerCase();return u.indexOf('@')>=0?u:u+UDOM}
+  function showUser(e){e=String(e||'');return e.slice(-UDOM.length)===UDOM?e.slice(0,-UDOM.length):e}
+  var QS=['What was the name of your first school?','In which town or village were you born?','What is the first name of your oldest cousin?','What was the name of your first pet?','What was your childhood nickname?','What is the name of the street you grew up on?'];
   function slugify(s){return String(s||'').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60)}
 
   /* ---------- sign in ---------- */
@@ -53,17 +57,31 @@
     var err=el('p',{class:'err',role:'alert'});
     if(!SB||!SB.ready){card.appendChild(el('h1',{text:'Admin portal'}));card.appendChild(el('p',{class:'sub',text:'The site is not connected to its database yet.'}));return}
     if(mode==='setup'){
-      card.appendChild(el('h1',{text:'Set your password'}));card.appendChild(el('p',{class:'sub',text:'Use the one-time setup code you were given. It also works if you forgot your password and were sent a new code.'}));
-      var f=el('form');var em=field(f,'Email address','email','',{required:true,autocomplete:'username'}),co=field(f,'Setup code','text','',{required:true,autocomplete:'off'}),p1=field(f,'New password','password','',{required:true,autocomplete:'new-password',hint:'At least 10 characters.'}),p2=field(f,'Repeat the new password','password','',{required:true,autocomplete:'new-password'});
+      card.appendChild(el('h1',{text:'Set your password'}));card.appendChild(el('p',{class:'sub',text:'Enter your username, the one-time setup code you were given, and the password you want.'}));
+      var f=el('form');var em=field(f,'Username','text','',{required:true,autocomplete:'username'}),co=field(f,'Setup code','text','',{required:true,autocomplete:'off'}),p1=field(f,'New password','password','',{required:true,autocomplete:'new-password',hint:'At least 10 characters.'}),p2=field(f,'Repeat the new password','password','',{required:true,autocomplete:'new-password'});
       var go=el('button',{class:'btn green',type:'submit',text:'Set password and sign in'});f.appendChild(el('div',{class:'formrow'},[go]));f.appendChild(err);
       f.addEventListener('submit',function(e){e.preventDefault();err.textContent='';if(p1.value.length<10){err.textContent='Choose a password of at least 10 characters.';return}if(p1.value!==p2.value){err.textContent='The two passwords do not match.';return}
-        go.disabled=true;SB.rpc('claim_admin',{p_email:em.value.trim(),p_code:co.value.trim().toUpperCase(),p_password:p1.value}).then(function(){return SB.signIn(em.value.trim().toLowerCase(),p1.value)}).then(boot).catch(function(x){go.disabled=false;err.textContent=x.message})});
+        go.disabled=true;SB.rpc('claim_admin',{p_email:toEmail(em.value),p_code:co.value.trim().toUpperCase(),p_password:p1.value}).then(function(){return SB.signIn(toEmail(em.value),p1.value)}).then(boot).catch(function(x){go.disabled=false;err.textContent=x.message})});
       card.appendChild(f);card.appendChild(el('p',{style:'margin-top:18px'},[el('button',{class:'linkbtn',type:'button',text:'Back to sign in',onclick:function(){authScreen()}})]));em.focus();return}
+    if(mode==='reset'){
+      card.appendChild(el('h1',{text:'Reset your password'}));var sub=el('p',{class:'sub',text:'Enter your username. You will then answer your security questions.'});card.appendChild(sub);
+      var fa=el('form'),un=field(fa,'Username','text','',{required:true,autocomplete:'username'}),ga=el('button',{class:'btn',type:'submit',text:'Continue'});fa.appendChild(el('div',{class:'formrow'},[ga]));fa.appendChild(err);card.appendChild(fa);
+      var back=el('p',{style:'margin-top:18px'},[el('button',{class:'linkbtn',type:'button',text:'Back to sign in',onclick:function(){authScreen()}})]);card.appendChild(back);
+      fa.addEventListener('submit',function(e){e.preventDefault();err.textContent='';ga.disabled=true;var user=un.value;
+        SB.rpc('reset_questions',{p_user:user}).then(function(qs){ga.disabled=false;
+          if(!qs||!qs.length){err.textContent='No security questions are set for this username. Ask another admin for a setup code instead.';return}
+          fa.remove();sub.textContent='Answer all three questions, then choose a new password.';var fb=el('form'),ans=qs.map(function(q){return field(fb,q,'text','',{required:true,autocomplete:'off'})});
+          var n1=field(fb,'New password','password','',{required:true,autocomplete:'new-password',hint:'At least 10 characters.'}),n2=field(fb,'Repeat the new password','password','',{required:true,autocomplete:'new-password'}),gb=el('button',{class:'btn green',type:'submit',text:'Reset password and sign in'});
+          fb.appendChild(el('div',{class:'formrow'},[gb]));fb.appendChild(err);card.insertBefore(fb,back);ans[0].focus();
+          fb.addEventListener('submit',function(e2){e2.preventDefault();err.textContent='';if(n1.value.length<10){err.textContent='Choose a password of at least 10 characters.';return}if(n1.value!==n2.value){err.textContent='The two passwords do not match.';return}
+            gb.disabled=true;SB.rpc('reset_password',{p_user:user,p_answers:ans.map(function(a){return a.value}),p_password:n1.value}).then(function(r){if(!r||!r.ok){gb.disabled=false;err.textContent=(r&&r.message)||'Those answers do not match';return}return SB.signIn(toEmail(user),n1.value).then(boot)}).catch(function(x){gb.disabled=false;err.textContent=x.message})})
+        }).catch(function(x){ga.disabled=false;err.textContent=x.message})});
+      un.focus();return}
     card.appendChild(el('h1',{text:'Admin portal'}));card.appendChild(el('p',{class:'sub',text:'Sign in to manage the ASAA website.'}));
-    var f2=el('form'),e2=field(f2,'Email address','email','',{required:true,autocomplete:'username'}),pw=field(f2,'Password','password','',{required:true,autocomplete:'current-password'});
+    var f2=el('form'),e2=field(f2,'Username','text','',{required:true,autocomplete:'username'}),pw=field(f2,'Password','password','',{required:true,autocomplete:'current-password'});
     var go2=el('button',{class:'btn',type:'submit',text:'Sign in'});f2.appendChild(el('div',{class:'formrow'},[go2]));f2.appendChild(err);if(note)err.textContent=note;
-    f2.addEventListener('submit',function(e){e.preventDefault();err.textContent='';go2.disabled=true;SB.signIn(e2.value.trim().toLowerCase(),pw.value).then(boot).catch(function(x){go2.disabled=false;err.textContent=/invalid/i.test(x.message)?'That email and password do not match.':x.message})});
-    card.appendChild(f2);card.appendChild(el('p',{style:'margin-top:18px'},[el('button',{class:'linkbtn',type:'button',text:'First time here, or forgot your password?',onclick:function(){authScreen('setup')}})]));e2.focus()}
+    f2.addEventListener('submit',function(e){e.preventDefault();err.textContent='';go2.disabled=true;SB.signIn(toEmail(e2.value),pw.value).then(boot).catch(function(x){go2.disabled=false;err.textContent=/invalid/i.test(x.message)?'That username and password do not match.':x.message})});
+    card.appendChild(f2);card.appendChild(el('p',{style:'margin-top:18px'},[el('button',{class:'linkbtn',type:'button',text:'Forgot your password?',onclick:function(){authScreen('reset')}})]));card.appendChild(el('p',{style:'margin-top:8px'},[el('button',{class:'linkbtn',type:'button',text:'I have a setup code',onclick:function(){authScreen('setup')}})]));e2.focus()}
 
   function boot(){if(!SB||!SB.ready){authScreen();return}var s=SB.session();if(!s){authScreen();return}
     SB.rpc('is_admin').then(function(ok){if(ok!==true){SB.signOut().then(function(){authScreen(null,'This account is not allowed to manage the website.')});return}me=(SB.session()||{}).email||'';shell();route()}).catch(function(){SB.signOut().then(function(){authScreen()})})}
@@ -73,7 +91,7 @@
   function shell(){app.textContent='';var sh=el('div',{class:'shell'});
     var nav=el('nav',{'aria-label':'Admin sections'});NAV.forEach(function(n){var a=el('a',{class:'nl',href:'#'+n[0],'data-n':n[0]},[el('span',{text:n[1]})]);if(n[0]==='messages'){badge=el('span',{class:'badge',hidden:true});a.appendChild(badge)}nav.appendChild(a)});
     var side=el('aside',{class:'side',id:'side'},[el('div',{class:'brand'},[el('img',{src:'/img/mark.png',alt:''}),el('div',null,['ASAA website',el('small',{text:'Admin portal'})])]),nav,
-      el('div',{class:'foot'},[el('a',{class:'nl',href:'/?edit=1',text:'Edit the website'}),el('a',{class:'nl',href:'/',target:'_blank',rel:'noopener',text:'View the website'}),el('p',{class:'who',text:me}),el('button',{class:'nl',type:'button',text:'Sign out',onclick:function(){SB.signOut().then(function(){authScreen()})}})])]);
+      el('div',{class:'foot'},[el('a',{class:'nl',href:'/?edit=1',text:'Edit the website'}),el('a',{class:'nl',href:'/',target:'_blank',rel:'noopener',text:'View the website'}),el('p',{class:'who',text:'Signed in as '+showUser(me)}),el('button',{class:'nl',type:'button',text:'Sign out',onclick:function(){SB.signOut().then(function(){authScreen()})}})])]);
     var top=el('div',{class:'topbar'},[el('b',{text:'ASAA admin'}),el('button',{type:'button',text:'Menu','aria-controls':'side','aria-expanded':'false',onclick:function(e){var o=sh.classList.toggle('open');e.currentTarget.setAttribute('aria-expanded',o)}})]);
     var main=el('main',{class:'main',id:'main'});
     sh.appendChild(side);sh.appendChild(el('div',null,[top,main]));app.appendChild(sh);
@@ -89,6 +107,7 @@
 
   /* ---------- dashboard ---------- */
   VIEWS.dashboard=function(){var m=page('Dashboard','Everything on the ASAA website is managed from here.',[el('a',{class:'btn green',href:'/?edit=1',text:'Edit the website'})]);
+    var nudge=el('div');m.appendChild(nudge);SB.rpc('my_security_questions').then(function(q){if(!q||!q.length)nudge.appendChild(el('div',{class:'note'},[el('b',{text:'Set your security questions. '}),'They are the only way to reset your password yourself if you forget it. ',el('a',{href:'#settings',text:'Open Settings'})]))}).catch(function(){});
     var stats=el('div',{class:'grid stats'}),latest=el('div',{class:'card'},[el('h2',{text:'Latest messages'}),el('p',{text:'Sent through the Contact us form.'})]);m.appendChild(stats);m.appendChild(latest);
     m.appendChild(el('div',{class:'card'},[el('h2',{text:'How it works'}),el('p',{text:'Two places do everything.'}),
       el('p',{},[el('b',{text:'Edit the website '}),'opens the live site in edit mode. Click any text to change it, click an image to replace it, and use the small toolbar on each section to move, hide, add or delete sections. Press Save changes when you are done.']),
@@ -231,8 +250,8 @@
       m.appendChild(f);t.focus()}).catch(fail)}
 
   /* ---------- settings ---------- */
-  VIEWS.settings=function(){var m=page('Settings','Contact details, the hero words, and who can sign in.');
-    Promise.all([setting('contact'),setting('hero_words'),SB.select('admins','select=email,setup_expires,created_at&order=created_at')]).then(function(r){
+  VIEWS.settings=function(){var m=page('Settings','Contact details, the hero words, security questions, and who can sign in.');
+    Promise.all([setting('contact'),setting('hero_words'),SB.select('admins','select=email,setup_expires,created_at&order=created_at'),SB.rpc('my_security_questions').catch(function(){return []})]).then(function(r){
       var c=r[0]||{},f1=el('form',{class:'card'},[el('h2',{text:'Contact details'}),el('p',{text:'Shown on the Contact us page.'})]),em=field(f1,'Email address','email',c.email),ph=field(f1,'Phone number','tel',c.phone,{placeholder:'+256 …'});
       f1.appendChild(el('div',{class:'formrow'},[el('button',{class:'btn green',type:'submit',text:'Save contact details'})]));
       f1.addEventListener('submit',function(e){e.preventDefault();saveSetting('contact',{email:em.value.trim(),phone:ph.value.trim()}).then(function(){toast('Contact details saved')}).catch(fail)});m.appendChild(f1);
@@ -241,15 +260,25 @@
       f2.appendChild(el('div',{class:'formrow'},[el('button',{class:'btn green',type:'submit',text:'Save words'})]));
       f2.addEventListener('submit',function(e){e.preventDefault();var list=w.value.split('\n').map(function(s){return s.trim()}).filter(Boolean);if(!list.length){toast('Add at least one word',true);return}saveSetting('hero_words',list).then(function(){toast('Hero words saved')}).catch(fail)});m.appendChild(f2);
 
-      var c3=el('div',{class:'card'},[el('h2',{text:'People who can sign in'}),el('p',{text:'Each admin has full control of the website. To add someone, enter their email and pass them the one-time setup code that appears.'})]),rows=el('div',{class:'rows'}),out=el('div');
-      r[2].forEach(function(a){var self=a.email===me.toLowerCase();rows.appendChild(el('div',{class:'row'},[el('div',{class:'t'},[el('b',{text:a.email+(self?' (you)':'')}),el('small',{text:a.setup_expires?'Has a setup code waiting, valid until '+fmt(a.setup_expires,true):'Added '+fmt(a.created_at)})]),
-        btn('New setup code','ghost sm',function(){if(confirm('Create a new setup code for '+a.email+'? They can use it to set a new password.'))invite(a.email)}),
-        self?null:btn('Remove','red sm',function(){if(confirm('Remove '+a.email+'? They will no longer be able to manage the website.'))SB.remove('admins','email=eq.'+encodeURIComponent(a.email)).then(function(){toast('Admin removed');VIEWS.settings()}).catch(fail)})]))});
-      c3.appendChild(rows);var f3=el('form'),ne=field(f3,'Add an admin by email','email','',{required:true});f3.appendChild(el('div',{class:'formrow'},[el('button',{class:'btn',type:'submit',text:'Add admin'})]));
-      function invite(email){SB.rpc('admin_invite',{p_email:email}).then(function(code){out.textContent='';out.appendChild(el('div',{class:'note',style:'margin-top:16px'},[el('b',{text:'Setup code for '+String(email).toLowerCase()}),el('br'),el('span',{class:'code',text:code}),el('br'),'Give this code to them privately. At '+location.origin+'/admin they choose "First time here, or forgot your password?" and enter their email, this code and a new password. The code works once and expires in 7 days. It will not be shown again.']));ne.value=''}).catch(fail)}
-      f3.addEventListener('submit',function(e){e.preventDefault();invite(ne.value.trim())});c3.appendChild(f3);c3.appendChild(out);m.appendChild(c3);
+      var c3=el('div',{class:'card'},[el('h2',{text:'People who can sign in'}),el('p',{text:'Each admin has full control of the website. To add someone, choose a username for them and pass them the one-time setup code that appears.'})]),rows=el('div',{class:'rows'}),out=el('div');
+      r[2].forEach(function(a){var self=a.email===me.toLowerCase();rows.appendChild(el('div',{class:'row'},[el('div',{class:'t'},[el('b',{text:showUser(a.email)+(self?' (you)':'')}),el('small',{text:a.setup_expires?'Has a setup code waiting, valid until '+fmt(a.setup_expires,true):'Added '+fmt(a.created_at)})]),
+        btn('New setup code','ghost sm',function(){if(confirm('Create a new setup code for '+showUser(a.email)+'? They can use it to set a new password.'))invite(a.email)}),
+        self?null:btn('Remove','red sm',function(){if(confirm('Remove '+showUser(a.email)+'? They will no longer be able to manage the website.'))SB.remove('admins','email=eq.'+encodeURIComponent(a.email)).then(function(){toast('Admin removed');VIEWS.settings()}).catch(fail)})]))});
+      c3.appendChild(rows);var f3=el('form'),ne=field(f3,'Add an admin: choose a username','text','',{required:true,maxlength:40,hint:'Letters and numbers, no spaces.'});f3.appendChild(el('div',{class:'formrow'},[el('button',{class:'btn',type:'submit',text:'Add admin'})]));
+      function invite(email){SB.rpc('admin_invite',{p_email:email}).then(function(code){out.textContent='';out.appendChild(el('div',{class:'note',style:'margin-top:16px'},[el('b',{text:'Setup code for '+showUser(email)}),el('br'),el('span',{class:'code',text:code}),el('br'),'Give this code to them privately. At '+location.origin+'/admin they choose "I have a setup code" and enter their username, this code and a new password. The code works once and expires in 7 days. It will not be shown again.']));ne.value=''}).catch(fail)}
+      f3.addEventListener('submit',function(e){e.preventDefault();var u=ne.value.trim();if(u.indexOf('@')<0&&!/^[A-Za-z0-9._-]{3,40}$/.test(u)){toast('Use 3 to 40 letters or numbers, with no spaces',true);return}invite(toEmail(u))});c3.appendChild(f3);c3.appendChild(out);m.appendChild(c3);
 
-      var f4=el('form',{class:'card'},[el('h2',{text:'Change your password'}),el('p',{text:'Signed in as '+me+'.'})]),p1=field(f4,'New password','password','',{required:true,autocomplete:'new-password',hint:'At least 10 characters.'}),p2=field(f4,'Repeat the new password','password','',{required:true,autocomplete:'new-password'});
+      var have=r[3]||[],fq=el('form',{class:'card'},[el('h2',{text:'Security questions'}),el('p',{text:have.length?'Your questions are set. To change them, fill in all three again.':'Not set yet. If you forget your password, answering these three questions lets you choose a new one. Pick answers only you know and will remember.'})]),qi=[];
+      var dl=el('datalist',{id:'qs-list'},QS.map(function(q){return el('option',{value:q})}));fq.appendChild(dl);
+      [0,1,2].forEach(function(i){var q=field(fq,'Question '+(i+1),'text',have[i]||QS[i],{required:true,maxlength:200});q.setAttribute('list','qs-list');var a=field(fq,'Answer '+(i+1),'text','',{required:true,maxlength:200,autocomplete:'off'});qi.push([q,a])});
+      fq.appendChild(el('p',{class:'hint',text:'Answers are not case sensitive. They are stored scrambled, so nobody can read them back, including you.'}));
+      fq.appendChild(el('div',{class:'formrow'},[el('button',{class:'btn green',type:'submit',text:'Save security questions'})]));
+      fq.addEventListener('submit',function(e){e.preventDefault();var items=qi.map(function(x){return {q:x[0].value.trim(),a:x[1].value.trim()}});
+        if(items.some(function(x){return x.q.length<5||x.a.length<3})){toast('Each question needs an answer of at least 3 characters',true);return}
+        if(new Set(items.map(function(x){return x.q.toLowerCase()})).size<3){toast('Please use three different questions',true);return}
+        SB.rpc('set_security_questions',{p_items:items}).then(function(){toast('Security questions saved');VIEWS.settings()}).catch(fail)});m.appendChild(fq);
+
+      var f4=el('form',{class:'card'},[el('h2',{text:'Change your password'}),el('p',{text:'Signed in as '+showUser(me)+'.'})]),p1=field(f4,'New password','password','',{required:true,autocomplete:'new-password',hint:'At least 10 characters.'}),p2=field(f4,'Repeat the new password','password','',{required:true,autocomplete:'new-password'});
       f4.appendChild(el('div',{class:'formrow'},[el('button',{class:'btn',type:'submit',text:'Change password'})]));
       f4.addEventListener('submit',function(e){e.preventDefault();if(p1.value.length<10){toast('Choose a password of at least 10 characters',true);return}if(p1.value!==p2.value){toast('The two passwords do not match',true);return}SB.setPassword(p1.value).then(function(){p1.value=p2.value='';toast('Password changed')}).catch(fail)});m.appendChild(f4);
     }).catch(fail)};

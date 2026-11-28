@@ -4,7 +4,7 @@
   var S=CMS.S,views=CMS.views,h=CMS.h,root=document.documentElement;
   root.classList.add('cms-editing');
   var dirtyText={},dirtyLayout={},dirtyPages={},busy=false;
-  var NAMES={home:'Home',about:'About',work:'Our work',academy:'Academy',people:'People',gallery:'Gallery',events:'Events',resources:'Resources',partners:'Partners',contact:'Contact us'};
+  var NAMES={home:'Home',about:'About',work:'Our work',academy:'Academy',people:'People',gallery:'Gallery',events:'Events',resources:'Resources',contact:'Contact us'};
   var BLOCKS=[['text','Text','A heading with paragraphs, lists and links'],['image_text','Image and text','A picture beside a block of text'],['cards','Cards','A row of short titled cards'],['cta','Call to action','A bold band with a button'],['video','Video','A YouTube or Vimeo video'],['images','Photo row','A row of photos'],['html','Custom HTML','For advanced use']];
 
   /* ---------- styles ---------- */
