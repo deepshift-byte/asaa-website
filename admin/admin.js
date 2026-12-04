@@ -53,7 +53,7 @@
 
   /* ---------- sign in ---------- */
   function authScreen(mode,note){app.textContent='';var card=el('div',{class:'auth-card'});app.appendChild(el('div',{class:'auth'},[card]));
-    card.appendChild(el('img',{src:'/img/mark.png',alt:'AI Safety Coalition Africa'}));
+    card.appendChild(el('img',{src:'/img/logo.png',alt:'AI Safety Coalition Africa'}));
     var err=el('p',{class:'err',role:'alert'});
     if(!SB||!SB.ready){card.appendChild(el('h1',{text:'Admin portal'}));card.appendChild(el('p',{class:'sub',text:'The site is not connected to its database yet.'}));return}
     if(mode==='setup'){
