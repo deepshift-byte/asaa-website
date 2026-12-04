@@ -1,4 +1,4 @@
-/* ASAA admin portal */
+/* ASCA admin portal */
 (function(){
   var app=document.getElementById('app'),SB=window.SB,me='';
   var BUILTIN=[['home','Home'],['about','About'],['work','Our work'],['academy','Academy'],['people','People'],['gallery','Gallery'],['events','Events'],['resources','Resources'],['contact','Contact us']];
@@ -53,7 +53,7 @@
 
   /* ---------- sign in ---------- */
   function authScreen(mode,note){app.textContent='';var card=el('div',{class:'auth-card'});app.appendChild(el('div',{class:'auth'},[card]));
-    card.appendChild(el('img',{src:'/img/logo.png',alt:'AI Safety Alliance Africa'}));
+    card.appendChild(el('img',{src:'/img/mark.png',alt:'AI Safety Coalition Africa'}));
     var err=el('p',{class:'err',role:'alert'});
     if(!SB||!SB.ready){card.appendChild(el('h1',{text:'Admin portal'}));card.appendChild(el('p',{class:'sub',text:'The site is not connected to its database yet.'}));return}
     if(mode==='setup'){
@@ -77,7 +77,7 @@
             gb.disabled=true;SB.rpc('reset_password',{p_user:user,p_answers:ans.map(function(a){return a.value}),p_password:n1.value}).then(function(r){if(!r||!r.ok){gb.disabled=false;err.textContent=(r&&r.message)||'Those answers do not match';return}return SB.signIn(toEmail(user),n1.value).then(boot)}).catch(function(x){gb.disabled=false;err.textContent=x.message})})
         }).catch(function(x){ga.disabled=false;err.textContent=x.message})});
       un.focus();return}
-    card.appendChild(el('h1',{text:'Admin portal'}));card.appendChild(el('p',{class:'sub',text:'Sign in to manage the ASAA website.'}));
+    card.appendChild(el('h1',{text:'Admin portal'}));card.appendChild(el('p',{class:'sub',text:'Sign in to manage the ASCA website.'}));
     var f2=el('form'),e2=field(f2,'Username','text','',{required:true,autocomplete:'username'}),pw=field(f2,'Password','password','',{required:true,autocomplete:'current-password'});
     var go2=el('button',{class:'btn',type:'submit',text:'Sign in'});f2.appendChild(el('div',{class:'formrow'},[go2]));f2.appendChild(err);if(note)err.textContent=note;
     f2.addEventListener('submit',function(e){e.preventDefault();err.textContent='';go2.disabled=true;SB.signIn(toEmail(e2.value),pw.value).then(boot).catch(function(x){go2.disabled=false;err.textContent=/invalid/i.test(x.message)?'That username and password do not match.':x.message})});
@@ -90,9 +90,9 @@
   var badge=null;
   function shell(){app.textContent='';var sh=el('div',{class:'shell'});
     var nav=el('nav',{'aria-label':'Admin sections'});NAV.forEach(function(n){var a=el('a',{class:'nl',href:'#'+n[0],'data-n':n[0]},[el('span',{text:n[1]})]);if(n[0]==='messages'){badge=el('span',{class:'badge',hidden:true});a.appendChild(badge)}nav.appendChild(a)});
-    var side=el('aside',{class:'side',id:'side'},[el('div',{class:'brand'},[el('img',{src:'/img/mark.png',alt:''}),el('div',null,['ASAA website',el('small',{text:'Admin portal'})])]),nav,
+    var side=el('aside',{class:'side',id:'side'},[el('div',{class:'brand'},[el('img',{src:'/img/mark.png',alt:''}),el('div',null,['ASCA website',el('small',{text:'Admin portal'})])]),nav,
       el('div',{class:'foot'},[el('a',{class:'nl',href:'/?edit=1',text:'Edit the website'}),el('a',{class:'nl',href:'/',target:'_blank',rel:'noopener',text:'View the website'}),el('p',{class:'who',text:'Signed in as '+showUser(me)}),el('button',{class:'nl',type:'button',text:'Sign out',onclick:function(){SB.signOut().then(function(){authScreen()})}})])]);
-    var top=el('div',{class:'topbar'},[el('b',{text:'ASAA admin'}),el('button',{type:'button',text:'Menu','aria-controls':'side','aria-expanded':'false',onclick:function(e){var o=sh.classList.toggle('open');e.currentTarget.setAttribute('aria-expanded',o)}})]);
+    var top=el('div',{class:'topbar'},[el('b',{text:'ASCA admin'}),el('button',{type:'button',text:'Menu','aria-controls':'side','aria-expanded':'false',onclick:function(e){var o=sh.classList.toggle('open');e.currentTarget.setAttribute('aria-expanded',o)}})]);
     var main=el('main',{class:'main',id:'main'});
     sh.appendChild(side);sh.appendChild(el('div',null,[top,main]));app.appendChild(sh);
     side.addEventListener('click',function(e){if(e.target.closest('a,button'))sh.classList.remove('open')});
@@ -106,7 +106,7 @@
   addEventListener('hashchange',route);
 
   /* ---------- dashboard ---------- */
-  VIEWS.dashboard=function(){var m=page('Dashboard','Everything on the ASAA website is managed from here.',[el('a',{class:'btn green',href:'/?edit=1',text:'Edit the website'})]);
+  VIEWS.dashboard=function(){var m=page('Dashboard','Everything on the ASCA website is managed from here.',[el('a',{class:'btn green',href:'/?edit=1',text:'Edit the website'})]);
     var nudge=el('div');m.appendChild(nudge);SB.rpc('my_security_questions').then(function(q){if(!q||!q.length)nudge.appendChild(el('div',{class:'note'},[el('b',{text:'Set your security questions. '}),'They are the only way to reset your password yourself if you forget it. ',el('a',{href:'#settings',text:'Open Settings'})]))}).catch(function(){});
     var stats=el('div',{class:'grid stats'}),latest=el('div',{class:'card'},[el('h2',{text:'Latest messages'}),el('p',{text:'Sent through the Contact us form.'})]);m.appendChild(stats);m.appendChild(latest);
     m.appendChild(el('div',{class:'card'},[el('h2',{text:'How it works'}),el('p',{text:'Two places do everything.'}),
@@ -131,7 +131,7 @@
           if(open&&!x.is_read){x.is_read=true;box.classList.add('read');head.querySelector('b').textContent=x.name;SB.update('messages','id=eq.'+x.id,{is_read:true}).then(refreshBadge).catch(fail)}});
         var dl=el('dl');[['From',x.name],['Email',x.email],['Organisation',x.organisation],['Interested in',x.interest],['Received',fmt(x.created_at,true)]].forEach(function(d){if(d[1]){dl.appendChild(el('dt',{text:d[0]}));dl.appendChild(el('dd',{text:d[1]}))}});
         body.appendChild(dl);body.appendChild(el('p',{class:'text',text:x.message}));
-        body.appendChild(el('div',{class:'formrow'},[el('a',{class:'btn sm',href:'mailto:'+encodeURIComponent(x.email)+'?subject='+encodeURIComponent('Re: your message to AI Safety Alliance Africa'),text:'Reply by email'}),
+        body.appendChild(el('div',{class:'formrow'},[el('a',{class:'btn sm',href:'mailto:'+encodeURIComponent(x.email)+'?subject='+encodeURIComponent('Re: your message to AI Safety Coalition Africa'),text:'Reply by email'}),
           btn(x.is_read?'Mark as unread':'Mark as read','ghost sm',function(){SB.update('messages','id=eq.'+x.id,{is_read:!x.is_read}).then(function(){refreshBadge();load()}).catch(fail)}),
           btn(arch?'Move back to inbox':'Archive','ghost sm',function(){SB.update('messages','id=eq.'+x.id,{archived:!arch,is_read:true}).then(function(){toast(arch?'Moved to inbox':'Archived');refreshBadge();load()}).catch(fail)}),
           btn('Delete','red sm',function(){if(confirm('Delete this message for good?'))SB.remove('messages','id=eq.'+x.id).then(function(){toast('Message deleted');refreshBadge();load()}).catch(fail)})]));

@@ -1,6 +1,6 @@
-# AI Safety Alliance Africa (ASAA) website
+# AI Safety Coalition Africa (ASCA) website
 
-Static website for AI Safety Alliance Africa. One HTML file (`index.html`) with its images in `img/`. No build step.
+Static website for AI Safety Coalition Africa. One HTML file (`index.html`) with its images in `img/`. No build step.
 
 ## Pages
 
