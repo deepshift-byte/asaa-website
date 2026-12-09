@@ -654,6 +654,22 @@ section{position:relative}
 .res-tabs button{font:600 .95rem var(--display);padding:9px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--heading);cursor:pointer;transition:background .2s,color .2s,border-color .2s}
 .res-tabs button:hover{border-color:var(--navy)}
 .res-tabs button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.car-list{display:grid;gap:16px}
+.car-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 24px;align-items:center;padding:22px 26px;border-radius:22px;background:var(--glass);border:1px solid var(--glass-b);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);box-shadow:inset 0 1px 0 var(--glass-hi),0 24px 50px -30px rgba(1,44,96,.45);text-decoration:none;color:inherit;transition:transform .4s cubic-bezier(.2,.8,.2,1),box-shadow .4s}
+.car-card:hover{transform:translateY(-3px);box-shadow:inset 0 1px 0 var(--glass-hi),0 34px 60px -28px rgba(1,44,96,.6)}
+.car-card:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+.car-card > div{display:grid;gap:8px;min-width:0}
+.car-card h3{font-size:1.3rem;line-height:1.2}
+.car-card p{margin:0;color:var(--muted);font-size:.97rem}
+.car-top{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.car-chip{font-family:var(--display);font-weight:700;font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;padding:5px 11px;border-radius:999px;background:var(--chip);color:var(--green-ink)}
+.car-chip.job{background:var(--tint);color:var(--heading)}
+.car-chip.volunteer{background:var(--chip-o);color:var(--orange-ink)}
+.car-card .c-more{margin:0;padding:0;white-space:nowrap}
+.cform input[type=file]{padding:10px;font-size:.95rem}
+.dt-body .dt-audio{width:100%;margin-bottom:28px}
+.dt-body .dt-pdf{width:100%;height:78vh;border:1px solid var(--line);border-radius:16px;margin-bottom:28px;background:#fff}
+@media (max-width:760px){.dt-body .dt-pdf{display:none}.car-card{grid-template-columns:1fr;padding:20px}}
 .empty{border:2px dashed var(--line);border-radius:22px;padding:clamp(28px,5vw,56px);text-align:center;background:var(--glass)}
 .empty b{display:block;font-family:var(--display);font-size:1.3rem;color:var(--heading);margin-bottom:6px}
 .empty p{color:var(--muted);margin:0 auto;max-width:52ch}
@@ -859,6 +875,7 @@ a.ob:hover{transform:translateY(-3px);box-shadow:0 12px 28px -14px rgba(1,44,96,
       <a href="#gallery" data-v="gallery">Gallery</a>
       <a href="#events" data-v="events">Events</a>
       <a href="#resources" data-v="resources">Resources</a>
+      <a href="#careers" data-v="careers">Careers</a>
       <a class="btn btn-primary" href="#contact" data-v="contact">Contact us</a>
     </nav>
   </div>
@@ -1659,7 +1676,7 @@ a.ob:hover{transform:translateY(-3px);box-shadow:0 12px 28px -14px rgba(1,44,96,
   <div class="wrap">
     <nav class="crumb" aria-label="Breadcrumb"><a href="#home">Home</a><span aria-hidden="true">/</span><span>Resources</span></nav>
     <h1 id="ph-resources">Resources</h1>
-    <p>Videos, blogs, articles, documents and reports to watch, read or download.</p>
+    <p>Videos, audios, PDFs, articles and links to watch, listen to, read or download.</p>
   </div>
   <svg class="swoosh-bottom" aria-hidden="true"><use href="#swoosh"/></svg>
 </section>
@@ -1668,10 +1685,67 @@ a.ob:hover{transform:translateY(-3px);box-shadow:0 12px 28px -14px rgba(1,44,96,
     <span class="eyebrow">Library</span>
     <h2 class="list-h" id="res-title">Learn about safe and responsible AI</h2>
     <div class="res-tabs" id="res-tabs" role="group" aria-label="Filter resources by type">
-      <button type="button" class="on" data-t="all">All</button><button type="button" data-t="video">Videos</button><button type="button" data-t="blog">Blogs</button><button type="button" data-t="article">Articles</button><button type="button" data-t="document">Documents</button><button type="button" data-t="report">Reports</button>
+      <button type="button" class="on" data-t="all" aria-pressed="true">All</button><button type="button" data-t="video" aria-pressed="false">Videos</button><button type="button" data-t="audio" aria-pressed="false">Audios</button><button type="button" data-t="pdf" aria-pressed="false">PDFs</button><button type="button" data-t="article" aria-pressed="false">Articles</button><button type="button" data-t="link" aria-pressed="false">Links</button>
     </div>
     <div class="res-grid" id="res-grid"></div>
-    <div class="empty" id="res-empty"><b>Resources are on the way</b><p>Our videos, blogs, articles, documents and reports will be published here.</p></div>
+    <div class="empty" id="res-empty"><b>Resources are on the way</b><p>Our videos, audios, PDFs, articles and useful links will be published here.</p></div>
+  </div>
+</section>
+</div>
+
+<div class="view" data-view="careers" hidden>
+<section class="page-hero" aria-labelledby="ph-careers">
+  <div class="wrap">
+    <nav class="crumb" aria-label="Breadcrumb"><a href="#home">Home</a><span aria-hidden="true">/</span><span>Careers</span></nav>
+    <h1 id="ph-careers">Careers</h1>
+    <p>Internships, jobs and volunteer roles at AI Safety Coalition Africa.</p>
+  </div>
+  <svg class="swoosh-bottom" aria-hidden="true"><use href="#swoosh"/></svg>
+</section>
+<section class="sec" id="careers-list" aria-labelledby="car-title">
+  <div class="wrap">
+    <span class="eyebrow">Join the team</span>
+    <h2 class="list-h" id="car-title">Open opportunities</h2>
+    <div class="res-tabs" id="car-tabs" role="group" aria-label="Filter opportunities by type">
+      <button type="button" class="on" data-t="all" aria-pressed="true">All</button><button type="button" data-t="internship" aria-pressed="false">Internships</button><button type="button" data-t="job" aria-pressed="false">Jobs</button><button type="button" data-t="volunteer" aria-pressed="false">Volunteers</button>
+    </div>
+    <div class="car-list" id="car-list"></div>
+    <div class="empty" id="car-empty"><b>No openings are listed right now</b><p>You can still send us a general application with the <a href="#apply">form below</a>.</p></div>
+  </div>
+</section>
+<section class="sec" id="apply" aria-labelledby="apply-title">
+  <div class="wrap">
+    <div class="contact-grid">
+      <div class="contact-info">
+        <span class="eyebrow">Apply</span>
+        <h2 id="apply-title">Apply to work with ASCA</h2>
+        <p class="lead">Choose an internship, a job or a volunteer role, tell us about yourself and attach your CV. We read every application.</p>
+        <div class="ci-list">
+          <div class="ci"><span class="ci-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-5 9 5-9 5-9-5z"/><path d="M7 11.5V16c1.5 1.5 3.2 2 5 2s3.5-.5 5-2v-4.5"/></svg></span><div><small>Internships</small><b>Learn by doing</b><span>Work alongside the ASCA team on real projects.</span></div></div>
+          <div class="ci"><span class="ci-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></svg></span><div><small>Jobs</small><b>Join the staff</b><span>Roles on our programmes and operations.</span></div></div>
+          <div class="ci"><span class="ci-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11V7a5 5 0 0 1 10 0v4"/><path d="M12 21c-4 0-7-2.5-7-6v-4h14v4c0 3.5-3 6-7 6z"/></svg></span><div><small>Volunteers</small><b>Give your time</b><span>Train as a facilitator, tester, researcher, policy writer or safety engineer.</span></div></div>
+        </div>
+      </div>
+      <form class="cform" id="aform" novalidate>
+        <div class="row2">
+          <label for="af-kind">I am applying for
+            <select id="af-kind" name="kind"><option value="internship">An internship</option><option value="job">A job</option><option value="volunteer">A volunteer role</option></select>
+          </label>
+          <label for="af-pos">Position
+            <select id="af-pos" name="position"><option value="">General application</option></select>
+          </label>
+        </div>
+        <div class="row2">
+          <label for="af-name">Full name<input id="af-name" name="name" type="text" autocomplete="name" required></label>
+          <label for="af-email">Email<input id="af-email" name="email" type="email" autocomplete="email" required></label>
+        </div>
+        <label for="af-phone"><span>Phone <em>(optional)</em></span><input id="af-phone" name="phone" type="tel" autocomplete="tel"></label>
+        <label for="af-msg">Tell us about yourself and why you are applying<textarea id="af-msg" name="message" rows="6" required></textarea></label>
+        <label for="af-cv"><span>CV <em>(optional, PDF or Word, up to 5 MB)</em></span><input id="af-cv" name="cv" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label>
+        <button class="btn btn-primary" type="submit">Send application <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        <p class="form-note" id="af-status" role="status"></p>
+      </form>
+    </div>
   </div>
 </section>
 </div>
@@ -1767,7 +1841,7 @@ a.ob:hover{transform:translateY(-3px);box-shadow:0 12px 28px -14px rgba(1,44,96,
     <div class="foot-top">
       <h2>Safe. <em>Responsible.</em> <em>Inclusive</em> AI for Africa.</h2>
       <nav class="foot-links" aria-label="Footer">
-        <a href="#home">Home</a><a href="#about">About</a><a href="#work">Our work</a><a href="#academy">Academy</a><a href="#people">People</a><a href="#gallery">Gallery</a><a href="#events">Events</a><a href="#resources">Resources</a><a href="#contact">Contact us</a>
+        <a href="#home">Home</a><a href="#about">About</a><a href="#work">Our work</a><a href="#academy">Academy</a><a href="#people">People</a><a href="#gallery">Gallery</a><a href="#events">Events</a><a href="#resources">Resources</a><a href="#careers">Careers</a><a href="#contact">Contact us</a>
       </nav>
     </div>
     <div class="foot-bot">
@@ -1791,7 +1865,7 @@ a.ob:hover{transform:translateY(-3px);box-shadow:0 12px 28px -14px rgba(1,44,96,
   addEventListener('scroll',onScroll,{passive:true});onScroll();
   // page router (hash views)
   var views=[].slice.call(document.querySelectorAll('.view'));
-  var titles={home:'AI Safety Coalition Africa',about:'About',work:'Our work',academy:'Academy',people:'People',gallery:'Gallery',contact:'Contact us',member:'Board profile',events:'Events',resources:'Resources',detail:'',custom:''};window.__titles=titles;
+  var titles={home:'AI Safety Coalition Africa',about:'About',work:'Our work',academy:'Academy',people:'People',gallery:'Gallery',contact:'Contact us',member:'Board profile',events:'Events',resources:'Resources',careers:'Careers',detail:'',custom:''};window.__titles=titles;
   var current=null;
 
 
@@ -1898,13 +1972,13 @@ a.ob:hover{transform:translateY(-3px);box-shadow:0 12px 28px -14px rgba(1,44,96,
     if(h.indexOf('member/')===0&&renderMember(h.slice(7)))v=document.querySelector('.view[data-view="member"]');
     else if(/^[\w-]+$/.test(h))v=document.querySelector('.view[data-view="'+h+'"]');
     else if(window.__cmsRoute){var cv=window.__cmsRoute(h);if(cv)v=document.querySelector('.view[data-view="'+cv+'"]')}
-    if(v&&/^(member|detail|custom)$/.test(v.getAttribute('data-view'))&&!/^(member|event|resource|p)\//.test(h))v=null;
+    if(v&&/^(member|detail|custom)$/.test(v.getAttribute('data-view'))&&!/^(member|event|resource|career|p)\//.test(h))v=null;
     if(!v){target=document.getElementById(h);v=target?target.closest('.view'):null;if(!v&&target){target.scrollIntoView();return}}
     if(!v)v=views[0];
     var first=current===null,changed=v!==current||/^(member|detail|custom)$/.test(v.getAttribute('data-view'));current=v;
     views.forEach(function(x){x.hidden=x!==v});
     var name=v.getAttribute('data-view');
-    var act=name==='member'?'people':name==='detail'?(h.indexOf('event/')===0?'events':'resources'):name==='custom'?h:name;[].forEach.call(document.querySelectorAll('[data-v]'),function(l){var on=l.getAttribute('data-v')===act;l.classList.toggle('active',on);if(on)l.setAttribute('aria-current','page');else l.removeAttribute('aria-current')});
+    var act=name==='member'?'people':name==='detail'?(h.indexOf('event/')===0?'events':h.indexOf('career/')===0?'careers':'resources'):name==='custom'?h:name;[].forEach.call(document.querySelectorAll('[data-v]'),function(l){var on=l.getAttribute('data-v')===act;l.classList.toggle('active',on);if(on)l.setAttribute('aria-current','page');else l.removeAttribute('aria-current')});
     document.title=name==='home'?titles.home:titles[name]+' · AI Safety Coalition Africa';
     if(window.__cmsAfterRoute)window.__cmsAfterRoute(name,h,v);
     if(target){requestAnimationFrame(function(){target.scrollIntoView()});[350,900].forEach(function(t){setTimeout(function(){if(current===v&&(decodeURIComponent(location.hash.slice(1))===h))target.scrollIntoView()},t)})}else{window.scrollTo(0,0)}
@@ -1987,6 +2061,15 @@ a.ob:hover{transform:translateY(-3px);box-shadow:0 12px 28px -14px rgba(1,44,96,
     if(!window.__cmsSend){st.textContent='Thank you. This form is not connected to an inbox yet, so your message was not sent.';return}
     var sb=cf.querySelector('button[type=submit]');sb.disabled=true;st.textContent='Sending your message…';
     var F=cf.elements;window.__cmsSend({name:F['name'].value.trim(),email:F['email'].value.trim(),organisation:F['org'].value.trim(),interest:F['topic'].value,message:F['message'].value.trim()}).then(function(){st.textContent='Thank you. Your message has been sent to the ASCA team.';cf.reset()},function(){st.textContent='Sorry, your message could not be sent. Please try again in a moment.'}).then(function(){sb.disabled=false})});
+  // careers application form
+  var af=document.getElementById('aform');
+  if(af)af.addEventListener('submit',function(e){e.preventDefault();var ok=true;['af-name','af-email','af-msg'].forEach(function(id){var el=document.getElementById(id),bad=!el.value.trim()||(el.type==='email'&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(el.value));el.setAttribute('aria-invalid',bad?'true':'false');if(bad&&ok){el.focus();ok=false}});
+    var st=document.getElementById('af-status'),F=af.elements,cv=F['cv'].files[0]||null;
+    if(!ok){st.textContent='Please fill in your name, a valid email and a few words about yourself.';return}
+    if(cv&&(cv.size>5*1024*1024||!/\.(pdf|docx?)$/i.test(cv.name))){st.textContent='Your CV must be a PDF or Word file of 5 MB or less.';F['cv'].focus();return}
+    if(!window.__cmsApply){st.textContent='Thank you. Applications are not connected yet, so yours was not sent.';return}
+    var sb=af.querySelector('button[type=submit]'),po=F['position'];sb.disabled=true;st.textContent=cv?'Uploading your CV and sending your application…':'Sending your application…';
+    window.__cmsApply({kind:F['kind'].value,career_id:po.value||null,position:po.value?po.options[po.selectedIndex].text:'General application',name:F['name'].value.trim(),email:F['email'].value.trim(),phone:F['phone'].value.trim()||null,message:F['message'].value.trim()},cv).then(function(){st.textContent='Thank you. Your application has been sent to the ASCA team.';af.reset();if(window.__cmsApplyReset)window.__cmsApplyReset()},function(x){st.textContent=(x&&x.userMessage)||'Sorry, your application could not be sent. Please try again in a moment.'}).then(function(){sb.disabled=false})});
 })();
 </script>
 

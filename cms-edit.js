@@ -4,7 +4,7 @@
   var S=CMS.S,views=CMS.views,h=CMS.h,root=document.documentElement;
   root.classList.add('cms-editing');
   var dirtyText={},dirtyLayout={},dirtyPages={},busy=false;
-  var NAMES={home:'Home',about:'About',work:'Our work',academy:'Academy',people:'People',gallery:'Gallery',events:'Events',resources:'Resources',contact:'Contact us'};
+  var NAMES={home:'Home',about:'About',work:'Our work',academy:'Academy',people:'People',gallery:'Gallery',events:'Events',resources:'Resources',careers:'Careers',contact:'Contact us'};
   var BLOCKS=[['text','Text','A heading with paragraphs, lists and links'],['image_text','Image and text','A picture beside a block of text'],['cards','Cards','A row of short titled cards'],['cta','Call to action','A bold band with a button'],['video','Video','A YouTube or Vimeo video'],['images','Photo row','A row of photos'],['html','Custom HTML','For advanced use']];
 
   /* ---------- styles ---------- */
@@ -139,7 +139,7 @@
       el.appendChild(tb)});
     if(name==='custom'){var add=h('div','cms-ui cms-add');add.appendChild(btn('+ Add a section','',function(){addBlock(name,list.length)}));box.appendChild(add)}
   }
-  function hints(){[['gal','gallery','Photos are managed in the admin portal, under Gallery'],['ev-past','events','Events are managed in the admin portal, under Events'],['res-grid','resources','Resources are managed in the admin portal, under Resources']].forEach(function(x){
+  function hints(){[['gal','gallery','Photos are managed in the admin portal, under Gallery'],['ev-past','events','Events are managed in the admin portal, under Events'],['res-grid','resources','Resources are managed in the admin portal, under Resources'],['car-list','careers','Openings are managed in the admin portal, under Careers']].forEach(function(x){
     var e=document.getElementById(x[0]);if(!e||e.closest('.view').hidden)return;var a=h('a','cms-ui cms-hint',x[2]+' →');a.href='/admin#'+x[1];e.parentNode.insertBefore(a,e)})}
   function move(name,i,d){var list=model(name),j=i+d;if(j<0||j>=list.length)return;var t=list[i];list[i]=list[j];list[j]=t;touch(name);rerender(name);
     var box=container(name),el=box.querySelector(':scope > [data-ck="'+t.k+'"],:scope > [data-custom="'+t.k+'"]');if(el)el.scrollIntoView({block:'center'})}

@@ -1,11 +1,13 @@
 /* ASCA admin portal */
 (function(){
   var app=document.getElementById('app'),SB=window.SB,me='';
-  var BUILTIN=[['home','Home'],['about','About'],['work','Our work'],['academy','Academy'],['people','People'],['gallery','Gallery'],['events','Events'],['resources','Resources'],['contact','Contact us']];
-  var DEFAULT_MENU=[{label:'About',href:'#about'},{label:'Our work',href:'#work'},{label:'Academy',href:'#academy'},{label:'People',href:'#people'},{label:'Gallery',href:'#gallery'},{label:'Events',href:'#events'},{label:'Resources',href:'#resources'},{label:'Contact us',href:'#contact',btn:true}];
+  var BUILTIN=[['home','Home'],['about','About'],['work','Our work'],['academy','Academy'],['people','People'],['gallery','Gallery'],['events','Events'],['resources','Resources'],['careers','Careers'],['contact','Contact us']];
+  var DEFAULT_MENU=[{label:'About',href:'#about'},{label:'Our work',href:'#work'},{label:'Academy',href:'#academy'},{label:'People',href:'#people'},{label:'Gallery',href:'#gallery'},{label:'Events',href:'#events'},{label:'Resources',href:'#resources'},{label:'Careers',href:'#careers'},{label:'Contact us',href:'#contact',btn:true}];
   var DEFAULT_WORDS=['Safe AI for Children','Research & Innovation','AI Literacy','Digital Safety','Responsible AI at Work','Safe AI for Consumers','Mental Health & Well-being','Deception and Crime','Environment & Resources','AI Policy & Governance'];
-  var TYPES=[['video','Video'],['blog','Blog'],['article','Article'],['document','Document'],['report','Report']];
-  var NAV=[['dashboard','Dashboard'],['messages','Messages'],['pages','Pages and sections'],['menu','Menu'],['gallery','Gallery'],['events','Events'],['resources','Resources'],['settings','Settings']];
+  var TYPES=[['video','Video'],['audio','Audio'],['pdf','PDF'],['article','Article'],['link','Link']];
+  var KINDS=[['internship','Internship'],['job','Job'],['volunteer','Volunteer']],STATUSES=[['new','New'],['reviewed','Reviewed'],['shortlisted','Shortlisted'],['declined','Declined']];
+  function nameOf(list,v){var n=v;list.forEach(function(t){if(t[0]===v)n=t[1]});return n}
+  var NAV=[['dashboard','Dashboard'],['messages','Messages'],['pages','Pages and sections'],['menu','Menu'],['gallery','Gallery'],['events','Events'],['resources','Resources'],['careers','Careers'],['applications','Applications'],['settings','Settings']];
 
   /* ---------- helpers ---------- */
   function el(tag,props,kids){var e=document.createElement(tag);if(props)Object.keys(props).forEach(function(k){var v=props[k];if(v==null||v===false)return;
@@ -87,9 +89,9 @@
     SB.rpc('is_admin').then(function(ok){if(ok!==true){SB.signOut().then(function(){authScreen(null,'This account is not allowed to manage the website.')});return}me=(SB.session()||{}).email||'';shell();route()}).catch(function(){SB.signOut().then(function(){authScreen()})})}
 
   /* ---------- shell ---------- */
-  var badge=null;
+  var badge=null,abadge=null;
   function shell(){app.textContent='';var sh=el('div',{class:'shell'});
-    var nav=el('nav',{'aria-label':'Admin sections'});NAV.forEach(function(n){var a=el('a',{class:'nl',href:'#'+n[0],'data-n':n[0]},[el('span',{text:n[1]})]);if(n[0]==='messages'){badge=el('span',{class:'badge',hidden:true});a.appendChild(badge)}nav.appendChild(a)});
+    var nav=el('nav',{'aria-label':'Admin sections'});NAV.forEach(function(n){var a=el('a',{class:'nl',href:'#'+n[0],'data-n':n[0]},[el('span',{text:n[1]})]);if(n[0]==='messages'){badge=el('span',{class:'badge',hidden:true});a.appendChild(badge)}if(n[0]==='applications'){abadge=el('span',{class:'badge',hidden:true});a.appendChild(abadge)}nav.appendChild(a)});
     var side=el('aside',{class:'side',id:'side'},[el('div',{class:'brand'},[el('img',{src:'/img/mark.png',alt:''}),el('div',null,['ASCA website',el('small',{text:'Admin portal'})])]),nav,
       el('div',{class:'foot'},[el('a',{class:'nl',href:'/?edit=1',text:'Edit the website'}),el('a',{class:'nl',href:'/',target:'_blank',rel:'noopener',text:'View the website'}),el('p',{class:'who',text:'Signed in as '+showUser(me)}),el('button',{class:'nl',type:'button',text:'Sign out',onclick:function(){SB.signOut().then(function(){authScreen()})}})])]);
     var top=el('div',{class:'topbar'},[el('b',{text:'ASCA admin'}),el('button',{type:'button',text:'Menu','aria-controls':'side','aria-expanded':'false',onclick:function(e){var o=sh.classList.toggle('open');e.currentTarget.setAttribute('aria-expanded',o)}})]);
@@ -98,7 +100,8 @@
     side.addEventListener('click',function(e){if(e.target.closest('a,button'))sh.classList.remove('open')});
     main.addEventListener('click',function(){sh.classList.remove('open')});
     refreshBadge()}
-  function refreshBadge(){SB.select('messages','select=id&is_read=eq.false&archived=eq.false').then(function(r){if(!badge)return;badge.hidden=!r.length;badge.textContent=r.length}).catch(function(){})}
+  function refreshBadge(){SB.select('messages','select=id&is_read=eq.false&archived=eq.false').then(function(r){if(!badge)return;badge.hidden=!r.length;badge.textContent=r.length}).catch(function(){});
+    SB.select('applications','select=id&status=eq.new').then(function(r){if(!abadge)return;abadge.hidden=!r.length;abadge.textContent=r.length}).catch(function(){})}
   var VIEWS={};
   function route(){if(!document.getElementById('main'))return;var hsh=location.hash.slice(1)||'dashboard',name=hsh.split('/')[0];if(!VIEWS[name])name='dashboard';
     [].forEach.call(document.querySelectorAll('.side a[data-n]'),function(a){if(a.getAttribute('data-n')===name)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
@@ -111,10 +114,10 @@
     var stats=el('div',{class:'grid stats'}),latest=el('div',{class:'card'},[el('h2',{text:'Latest messages'}),el('p',{text:'Sent through the Contact us form.'})]);m.appendChild(stats);m.appendChild(latest);
     m.appendChild(el('div',{class:'card'},[el('h2',{text:'How it works'}),el('p',{text:'Two places do everything.'}),
       el('p',{},[el('b',{text:'Edit the website '}),'opens the live site in edit mode. Click any text to change it, click an image to replace it, and use the small toolbar on each section to move, hide, add or delete sections. Press Save changes when you are done.']),
-      el('p',{style:'margin-top:10px'},[el('b',{text:'This portal '}),'holds everything else: messages, pages, the menu, gallery photos, events, resources and settings.'])]));
-    Promise.all([SB.select('messages','select=id,name,email,message,is_read,created_at&archived=eq.false&order=created_at.desc'),SB.select('events','select=id'),SB.select('resources','select=id'),SB.select('gallery','select=id'),SB.select('pages','select=id')]).then(function(r){
+      el('p',{style:'margin-top:10px'},[el('b',{text:'This portal '}),'holds everything else: messages, pages, the menu, gallery photos, events, resources, careers, applications and settings.'])]));
+    Promise.all([SB.select('messages','select=id,name,email,message,is_read,created_at&archived=eq.false&order=created_at.desc'),SB.select('events','select=id'),SB.select('resources','select=id'),SB.select('gallery','select=id'),SB.select('pages','select=id'),SB.select('applications','select=id&status=eq.new').catch(function(){return []}),SB.select('careers','select=id').catch(function(){return []})]).then(function(r){
       var unread=r[0].filter(function(x){return !x.is_read}).length;
-      [[unread,'Unread messages','messages',unread>0],[r[1].length,'Events','events'],[r[2].length,'Resources','resources'],[r[3].length,'Gallery photos','gallery'],[r[4].length,'Extra pages','pages']].forEach(function(s){stats.appendChild(el('a',{class:'stat'+(s[3]?' hot':''),href:'#'+s[2]},[el('b',{text:String(s[0])}),el('span',{text:s[1]})]))});
+      [[unread,'Unread messages','messages',unread>0],[r[5].length,'New applications','applications',r[5].length>0],[r[6].length,'Career openings','careers'],[r[1].length,'Events','events'],[r[2].length,'Resources','resources'],[r[3].length,'Gallery photos','gallery'],[r[4].length,'Extra pages','pages']].forEach(function(s){stats.appendChild(el('a',{class:'stat'+(s[3]?' hot':''),href:'#'+s[2]},[el('b',{text:String(s[0])}),el('span',{text:s[1]})]))});
       if(!r[0].length)latest.appendChild(empty('No messages yet','Messages from the Contact us form will appear here.'));
       else{var rows=el('div',{class:'rows'});r[0].slice(0,5).forEach(function(x){rows.appendChild(el('div',{class:'row'},[el('div',{class:'t'},[el('b',{text:x.name+(x.is_read?'':'  •  new')}),el('small',{text:x.message.slice(0,120)})]),el('small',{text:fmt(x.created_at,true)})]))});latest.appendChild(rows);latest.appendChild(el('div',{class:'formrow'},[el('a',{class:'btn ghost sm',href:'#messages',text:'Open all messages'})]))}
     }).catch(fail)};
@@ -222,32 +225,98 @@
   /* ---------- resources ---------- */
   var resType='all';
   VIEWS.resources=function(arg){if(arg==='new'||arg.indexOf('edit/')===0)return resForm(arg==='new'?null:arg.slice(5));
-    var m=page('Resources','Videos, blogs, articles, documents and reports for visitors to watch, read or download.',[el('a',{class:'btn green',href:'#resources/new',text:'+ New resource'})]);
+    var m=page('Resources','Videos, audios, PDFs, articles and links for visitors to watch, listen to, read or download.',[el('a',{class:'btn green',href:'#resources/new',text:'+ New resource'})]);
     var tabs=el('div',{class:'tabs',role:'group','aria-label':'Filter by type'}),card=el('div',{class:'card'});m.appendChild(tabs);m.appendChild(card);
     SB.select('resources','select=*&order=published_on.desc.nullslast,created_at.desc').then(function(all){
       function draw(){card.textContent='';var list=all.filter(function(x){return resType==='all'||x.type===resType});
         if(!list.length){card.appendChild(empty(all.length?'Nothing of this type yet':'No resources yet','Use New resource to add one.'));return}
-        var rows=el('div',{class:'rows'});list.forEach(function(x){var tn=x.type;TYPES.forEach(function(t){if(t[0]===x.type)tn=t[1]});
-          rows.appendChild(el('div',{class:'row'},[x.cover?el('img',{class:'th',src:x.cover,alt:''}):el('span',{class:'th'}),el('div',{class:'t'},[el('b',{text:x.title}),el('small',{text:[fmt(x.published_on),x.file?'Has a file to download':'',x.link?'Has a link':''].filter(Boolean).join(' · ')})]),
-            el('span',{class:'pill',text:tn}),x.published?null:el('span',{class:'pill off',text:'Draft'}),el('a',{class:'btn sm',href:'#resources/edit/'+x.id,text:'Edit'}),
+        var rows=el('div',{class:'rows'});list.forEach(function(x){
+          rows.appendChild(el('div',{class:'row'},[x.cover?el('img',{class:'th',src:x.cover,alt:''}):el('span',{class:'th'}),el('div',{class:'t'},[el('b',{text:x.title}),el('small',{text:[fmt(x.published_on),x.file?'Has a file':'',x.link?'Has a link':''].filter(Boolean).join(' · ')})]),
+            el('span',{class:'pill',text:nameOf(TYPES,x.type)}),x.published?null:el('span',{class:'pill off',text:'Draft'}),el('a',{class:'btn sm',href:'#resources/edit/'+x.id,text:'Edit'}),
             btn('Delete','red sm',function(){if(confirm('Delete "'+x.title+'"?'))SB.remove('resources','id=eq.'+x.id).then(function(){toast('Resource deleted');VIEWS.resources('')}).catch(fail)})]))});card.appendChild(rows)}
-      [['all','All']].concat(TYPES).forEach(function(t){tabs.appendChild(el('button',{type:'button',text:t[1]+(t[0]==='all'?'':'s'),'aria-pressed':String(t[0]===resType),onclick:function(e){resType=t[0];[].forEach.call(tabs.children,function(b){b.setAttribute('aria-pressed',String(b===e.currentTarget))});draw()}}))});draw()}).catch(fail)};
+      [['all','All'],['video','Videos'],['audio','Audios'],['pdf','PDFs'],['article','Articles'],['link','Links']].forEach(function(t){tabs.appendChild(el('button',{type:'button',text:t[1],'aria-pressed':String(t[0]===resType),onclick:function(e){resType=t[0];[].forEach.call(tabs.children,function(b){b.setAttribute('aria-pressed',String(b===e.currentTarget))});draw()}}))});draw()}).catch(fail)};
+  var MB=1024*1024,RES={
+    video:{file:'Video file (.mp4, up to 300 MB)',accept:'.mp4,video/mp4',ext:/\.mp4$/i,bad:'Choose an .mp4 video file.',max:300,link:'Or a video link',linkHint:'Paste a YouTube or Vimeo address, or a direct link to an .mp4 file. If you add both a file and a link, the file is played.',text:'Description (optional)',need:'Add a video file or a video link.'},
+    audio:{file:'Audio file (.mp3, .m4a, .wav or .ogg, up to 50 MB)',accept:'.mp3,.m4a,.wav,.ogg,audio/*',ext:/\.(mp3|m4a|wav|ogg)$/i,bad:'Choose an .mp3, .m4a, .wav or .ogg audio file.',max:50,link:'Or an audio link',linkHint:'A direct link to an audio file plays on the website. Any other link opens in a new tab.',text:'Description (optional)',need:'Add an audio file or an audio link.'},
+    pdf:{file:'PDF file (up to 50 MB)',accept:'.pdf,application/pdf',ext:/\.pdf$/i,bad:'Choose a .pdf file.',max:50,text:'Description (optional)',need:'Add the PDF file.'},
+    article:{link:'Link to the original (optional)',linkHint:'If this was published elsewhere, paste its address.',text:'Article text',need:''},
+    link:{link:'Link',linkHint:'The web address this resource opens.',text:'Description (optional)',need:'Add the link.'}};
   function resForm(id){(id?SB.select('resources','select=*&id=eq.'+id):Promise.resolve([{}])).then(function(r){var x=r[0]||{},m=page(id?'Edit resource':'New resource','Choose the type first. The fields below adjust to it.');
       var f=el('form',{class:'card'}),two=el('div',{class:'two'}),a=el('div'),b=el('div');two.appendChild(a);two.appendChild(b);f.appendChild(two);
-      var ty=field(a,'Type','select',x.type||(resType!=='all'?resType:'blog'),{options:TYPES}),d=field(b,'Date published','date',x.published_on||new Date().toISOString().slice(0,10));
+      var ty=field(a,'Type','select',x.type||(resType!=='all'?resType:'video'),{options:TYPES}),d=field(b,'Date published','date',x.published_on||new Date().toISOString().slice(0,10));
       var t=field(f,'Title','text',x.title,{required:true,maxlength:300}),sum=field(f,'Short summary','textarea',x.summary,{hint:'One or two sentences shown on the card.'});sum.style.minHeight='70px';
-      var linkWrap=el('div'),link=field(linkWrap,'Link','url',x.link,{placeholder:'https://…'}),linkHint=el('p',{class:'hint'});linkWrap.appendChild(linkHint);f.appendChild(linkWrap);
-      var fileWrap=el('div');fileWrap.appendChild(el('label',{class:'f',text:'File to download (PDF, Word, PowerPoint and so on, up to 50 MB)'}));var file=x.file||'',fileNow=el('p',{class:'hint'}),fin=el('input',{type:'file','aria-label':'File to download'}),frm=btn('Remove file','red sm',function(){file='';drawFile()});
+      var fileWrap=el('div'),fileLab=el('label',{class:'f'}),file=x.file||'',busy=false,fileNow=el('p',{class:'hint'}),fin=el('input',{type:'file','aria-label':'File'}),frm=btn('Remove file','red sm',function(){file='';drawFile()}),bar=el('progress',{max:100,value:0,hidden:true,'aria-label':'Upload progress'});
+      fileLab.htmlFor=fin.id='rf'+Math.random().toString(36).slice(2,8);fileWrap.appendChild(fileLab);
       function drawFile(){fileNow.textContent='';frm.hidden=!file;if(file){fileNow.appendChild(document.createTextNode('Current file: '));fileNow.appendChild(el('a',{href:file,target:'_blank',rel:'noopener',text:decodeURIComponent(file.split('/').pop())}))}}
-      fin.addEventListener('change',function(){var fl=fin.files[0];fin.value='';if(!fl)return;if(fl.size>50*1024*1024){toast('That file is larger than 50 MB',true);return}toast('Uploading file…');SB.uploadFile(fl,'files').then(function(u){file=u;drawFile();toast('File uploaded')}).catch(fail)});
-      fileWrap.appendChild(el('div',{class:'up'},[fin,frm]));fileWrap.appendChild(fileNow);f.appendChild(fileWrap);drawFile();
-      var body=rte(f,'Text',x.body),cover=imageField(f,'Cover image',x.cover,'resources'),pub=check(f,'Published (visible on the website)',id?x.published:true);
-      function adapt(){var v=ty.value;link.previousSibling.textContent=v==='video'?'Video link (YouTube or Vimeo)':'Link to the original (optional)';linkHint.textContent=v==='video'?'Paste the address of the video. It will play on the website.':'If this was published elsewhere, paste its address.';fileWrap.hidden=v==='video'}
+      fin.addEventListener('change',function(){var fl=fin.files[0],c=RES[ty.value];fin.value='';if(!fl||!c.file)return;
+        if(!c.ext.test(fl.name)){toast(c.bad,true);return}if(fl.size>c.max*MB){toast('That file is larger than '+c.max+' MB',true);return}
+        busy=true;bar.hidden=false;bar.value=0;fin.disabled=true;fileNow.textContent='Uploading '+fl.name+' ('+(fl.size/MB).toFixed(1)+' MB). Keep this page open.';
+        SB.uploadBig(fl,ty.value==='video'?'videos':ty.value==='audio'?'audio':'files',function(p){bar.value=Math.round(p*100)}).then(function(u){file=u;toast('File uploaded')},function(e){if(e&&e.tooBig)toast('This file is larger than your storage plan allows (50 MB on the free Supabase plan). Use a link instead, or upgrade the plan.',true);else fail(e)}).then(function(){busy=false;bar.hidden=true;fin.disabled=false;drawFile()})});
+      fileWrap.appendChild(el('div',{class:'up'},[fin,frm]));fileWrap.appendChild(bar);fileWrap.appendChild(fileNow);f.appendChild(fileWrap);drawFile();
+      var linkWrap=el('div'),link=field(linkWrap,'Link','url',x.link,{placeholder:'https://…'}),linkHint=el('p',{class:'hint'});linkWrap.appendChild(linkHint);f.appendChild(linkWrap);
+      var textWrap=el('div'),body=rte(textWrap,'Text',x.body);f.appendChild(textWrap);var textLab=textWrap.querySelector('label');
+      var cover=imageField(f,'Cover image (optional)',x.cover,'resources'),pub=check(f,'Published (visible on the website)',id?x.published:true);
+      function adapt(){var c=RES[ty.value];fileWrap.hidden=!c.file;if(c.file){fileLab.textContent=c.file;fin.accept=c.accept}linkWrap.hidden=!c.link;if(c.link){link.previousSibling.textContent=c.link;linkHint.textContent=c.linkHint}textLab.textContent=c.text}
       ty.addEventListener('change',adapt);adapt();
       f.appendChild(el('div',{class:'formrow'},[el('button',{class:'btn green',type:'submit',text:id?'Save resource':'Add resource'}),el('a',{class:'btn ghost',href:'#resources',text:'Cancel'})]));
-      f.addEventListener('submit',function(e){e.preventDefault();var row={type:ty.value,title:t.value.trim(),published_on:d.value||null,summary:sum.value.trim()||null,link:link.value.trim()||null,file:ty.value==='video'?null:(file||null),body:body.get()||null,cover:cover.get()||null,published:pub.checked};
+      f.addEventListener('submit',function(e){e.preventDefault();var v=ty.value,c=RES[v];if(busy){toast('Wait for the upload to finish',true);return}
+        var row={type:v,title:t.value.trim(),published_on:d.value||null,summary:sum.value.trim()||null,link:c.link?(link.value.trim()||null):null,file:c.file&&file&&c.ext.test(file.split('?')[0])?file:null,body:body.get()||null,cover:cover.get()||null,published:pub.checked};
+        if(!row.title){toast('Add a title',true);t.focus();return}
+        if(row.link&&!/^https?:\/\//i.test(row.link)){toast('The link must start with http:// or https://',true);link.focus();return}
+        if((v==='video'||v==='audio')&&!row.file&&!row.link||v==='pdf'&&!row.file||v==='link'&&!row.link){toast(c.need,true);return}
         (id?SB.update('resources','id=eq.'+id,row):SB.insert('resources',row)).then(function(){toast('Resource saved');location.hash='#resources'}).catch(fail)});
       m.appendChild(f);t.focus()}).catch(fail)}
+
+  /* ---------- careers ---------- */
+  var carKind='all';
+  VIEWS.careers=function(arg){if(arg==='new'||arg.indexOf('edit/')===0)return careerForm(arg==='new'?null:arg.slice(5));
+    var m=page('Careers','Internships, jobs and volunteer roles people can apply for. An opening closes by itself after its deadline.',[el('a',{class:'btn green',href:'#careers/new',text:'+ New opening'})]);
+    var tabs=el('div',{class:'tabs',role:'group','aria-label':'Filter by type'}),card=el('div',{class:'card'});m.appendChild(tabs);m.appendChild(card);
+    SB.select('careers','select=*&order=created_at.desc').then(function(all){var today=new Date().toISOString().slice(0,10);
+      function draw(){card.textContent='';var list=all.filter(function(x){return carKind==='all'||x.kind===carKind});
+        if(!list.length){card.appendChild(empty(all.length?'Nothing of this type yet':'No openings yet','Use New opening to add one. People can still send general applications.'));return}
+        var rows=el('div',{class:'rows'});list.forEach(function(x){var closed=x.deadline&&x.deadline<today;
+          rows.appendChild(el('div',{class:'row'},[el('div',{class:'t'},[el('b',{text:x.title}),el('small',{text:[x.location,x.duration,x.deadline?'Apply by '+fmt(x.deadline):'No deadline'].filter(Boolean).join(' · ')})]),
+            el('span',{class:'pill',text:nameOf(KINDS,x.kind)}),closed?el('span',{class:'pill off',text:'Closed'}):null,x.published?null:el('span',{class:'pill off',text:'Draft'}),el('a',{class:'btn sm',href:'#careers/edit/'+x.id,text:'Edit'}),
+            btn('Delete','red sm',function(){if(confirm('Delete the opening "'+x.title+'"? Applications already received are kept.'))SB.remove('careers','id=eq.'+x.id).then(function(){toast('Opening deleted');VIEWS.careers('')}).catch(fail)})]))});card.appendChild(rows)}
+      [['all','All'],['internship','Internships'],['job','Jobs'],['volunteer','Volunteers']].forEach(function(t){tabs.appendChild(el('button',{type:'button',text:t[1],'aria-pressed':String(t[0]===carKind),onclick:function(e){carKind=t[0];[].forEach.call(tabs.children,function(b){b.setAttribute('aria-pressed',String(b===e.currentTarget))});draw()}}))});draw()}).catch(fail)};
+  function careerForm(id){(id?SB.select('careers','select=*&id=eq.'+id):Promise.resolve([{}])).then(function(r){var x=r[0]||{},m=page(id?'Edit opening':'New opening','Only the type and title are required.');
+      var f=el('form',{class:'card'}),two=el('div',{class:'two'}),a=el('div'),b=el('div');two.appendChild(a);two.appendChild(b);f.appendChild(two);
+      var k=field(a,'Type','select',x.kind||(carKind!=='all'?carKind:'internship'),{options:KINDS}),dl=field(b,'Apply by (optional)','date',x.deadline,{hint:'After this date the opening is no longer shown.'});
+      var t=field(f,'Title','text',x.title,{required:true,maxlength:300,placeholder:'For example: Research intern'}),two2=el('div',{class:'two'}),c=el('div'),d=el('div');two2.appendChild(c);two2.appendChild(d);f.appendChild(two2);
+      var loc=field(c,'Place','text',x.location,{placeholder:'For example: Kampala, Uganda or Remote'}),dur=field(d,'Duration or hours','text',x.duration,{placeholder:'For example: 3 months, part time'});
+      var sum=field(f,'Short summary','textarea',x.summary,{hint:'One or two sentences shown in the list.'});sum.style.minHeight='70px';
+      var body=rte(f,'Full description (duties, requirements, how to apply)',x.body),pub=check(f,'Published (visible on the website)',id?x.published:true);
+      f.appendChild(el('div',{class:'formrow'},[el('button',{class:'btn green',type:'submit',text:id?'Save opening':'Add opening'}),el('a',{class:'btn ghost',href:'#careers',text:'Cancel'})]));
+      f.addEventListener('submit',function(e){e.preventDefault();if(!t.value.trim()){toast('Add a title',true);t.focus();return}
+        var row={kind:k.value,title:t.value.trim(),deadline:dl.value||null,location:loc.value.trim()||null,duration:dur.value.trim()||null,summary:sum.value.trim()||null,body:body.get()||null,published:pub.checked};
+        (id?SB.update('careers','id=eq.'+id,row):SB.insert('careers',row)).then(function(){toast('Opening saved');location.hash='#careers'}).catch(fail)});
+      m.appendChild(f);t.focus()}).catch(fail)}
+
+  /* ---------- applications ---------- */
+  var appKind='all',appStatus='open';
+  VIEWS.applications=function(){var m=page('Applications','Applications people send from the Careers page.');
+    var tabs=el('div',{class:'tabs',role:'group','aria-label':'Filter by type'}),tabs2=el('div',{class:'tabs',role:'group','aria-label':'Filter by status'}),card=el('div',{class:'card'});m.appendChild(tabs);m.appendChild(tabs2);m.appendChild(card);
+    function mk(box,list,get,set){list.forEach(function(t){box.appendChild(el('button',{type:'button',text:t[1],'aria-pressed':String(t[0]===get()),onclick:function(e){set(t[0]);[].forEach.call(box.children,function(b){b.setAttribute('aria-pressed',String(b===e.currentTarget))});load()}}))})}
+    mk(tabs,[['all','All'],['internship','Internships'],['job','Jobs'],['volunteer','Volunteers']],function(){return appKind},function(v){appKind=v});
+    mk(tabs2,[['open','New and in review'],['shortlisted','Shortlisted'],['declined','Declined'],['any','Everything']],function(){return appStatus},function(v){appStatus=v});
+    function openCv(x,b){b.disabled=true;SB.download('applications',x.cv).then(function(blob){var u=window.URL.createObjectURL(blob),a=el('a',{href:u,download:(x.name||'applicant').replace(/[^\w]+/g,'-')+'-CV.'+x.cv.split('.').pop()});document.body.appendChild(a);a.click();a.remove();setTimeout(function(){window.URL.revokeObjectURL(u)},60000)}).catch(fail).then(function(){b.disabled=false})}
+    function load(){var q='select=*&order=created_at.desc'+(appKind!=='all'?'&kind=eq.'+appKind:'')+(appStatus==='open'?'&status=in.(new,reviewed)':appStatus==='any'?'':'&status=eq.'+appStatus);
+      SB.select('applications',q).then(function(list){card.textContent='';
+      if(!list.length){card.appendChild(empty('No applications here','When someone applies from the Careers page, the application arrives here.'));return}
+      list.forEach(function(x){var isNew=x.status==='new',box=el('div',{class:'msg'+(isNew?'':' read')}),body=el('div',{class:'body',hidden:true});
+        var head=el('button',{type:'button','aria-expanded':'false'},[el('span',{class:'dot','aria-hidden':'true'}),el('span',{class:'mh'},[el('b',{text:x.name+(isNew?' (new)':'')}),el('span',{text:nameOf(KINDS,x.kind)+' · '+(x.position||'General application')})]),el('time',{text:fmt(x.created_at,true)})]);
+        head.addEventListener('click',function(){var open=body.hidden;body.hidden=!open;head.setAttribute('aria-expanded',String(open));
+          if(open&&x.status==='new'){x.status='reviewed';st.value='reviewed';box.classList.add('read');head.querySelector('b').textContent=x.name;SB.update('applications','id=eq.'+x.id,{status:'reviewed'}).then(refreshBadge).catch(fail)}});
+        var dl=el('dl');[['From',x.name],['Email',x.email],['Phone',x.phone],['Applying for',nameOf(KINDS,x.kind)],['Position',x.position||'General application'],['Received',fmt(x.created_at,true)],['CV',x.cv?'Attached':'Not attached']].forEach(function(d){if(d[1]){dl.appendChild(el('dt',{text:d[0]}));dl.appendChild(el('dd',{text:d[1]}))}});
+        body.appendChild(dl);body.appendChild(el('p',{class:'text',text:x.message||''}));
+        var sid='s'+x.id,st=el('select',{id:sid,'aria-label':'Status'},STATUSES.map(function(o){return el('option',{value:o[0],text:o[1]})}));st.value=x.status;st.style.maxWidth='170px';
+        st.addEventListener('change',function(){SB.update('applications','id=eq.'+x.id,{status:st.value}).then(function(){toast('Status updated');refreshBadge();load()}).catch(fail)});
+        body.appendChild(el('div',{class:'formrow'},[x.cv?btn('Download CV','sm',function(e){openCv(x,e.currentTarget)}):null,
+          el('a',{class:'btn ghost sm',href:'mailto:'+encodeURIComponent(x.email)+'?subject='+encodeURIComponent('Your application to AI Safety Coalition Africa'),text:'Reply by email'}),st,
+          btn('Delete','red sm',function(){if(confirm('Delete this application'+(x.cv?' and its CV':'')+' for good?'))(x.cv?SB.removeFile('applications',x.cv).catch(function(){}):Promise.resolve()).then(function(){return SB.remove('applications','id=eq.'+x.id)}).then(function(){toast('Application deleted');refreshBadge();load()}).catch(fail)})]));
+        box.appendChild(head);box.appendChild(body);card.appendChild(box)})}).catch(fail)}
+    load()};
 
   /* ---------- settings ---------- */
   VIEWS.settings=function(){var m=page('Settings','Contact details, the hero words, security questions, and who can sign in.');
