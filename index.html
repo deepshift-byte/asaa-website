@@ -654,6 +654,67 @@ section{position:relative}
 .res-tabs button{font:600 .95rem var(--display);padding:9px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--heading);cursor:pointer;transition:background .2s,color .2s,border-color .2s}
 .res-tabs button:hover{border-color:var(--navy)}
 .res-tabs button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+/* ===== home: highlights carousel, events calendar, testimonials ===== */
+.hl-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:26px;box-shadow:0 30px 60px -34px rgba(1,44,96,.6)}
+.hl-track::-webkit-scrollbar{display:none}
+.hl-track:focus-visible{outline:3px solid var(--orange);outline-offset:4px}
+.hl-slide{position:relative;flex:0 0 100%;scroll-snap-align:start;aspect-ratio:16/8;min-height:360px;max-height:620px;overflow:hidden;background:linear-gradient(135deg,#0B3F82,#012C60);color:#fff;text-decoration:none;display:block}
+.hl-slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hl-slide::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,20,60,.9) 0%,rgba(0,20,60,.4) 42%,rgba(0,20,60,0) 70%)}
+.hl-tx{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:clamp(20px,4vw,44px);max-width:780px;display:grid;gap:10px;justify-items:start}
+.hl-tag{font-family:var(--display);font-weight:700;font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;padding:6px 12px;border-radius:999px;background:#fff;color:#012C60}
+.hl-tag.news{background:var(--orange);color:#1a1200}.hl-tag.activity{background:#3DB02A;color:#06210A}
+.hl-tx b{font-family:var(--display);font-weight:800;font-size:clamp(1.35rem,3vw,2.2rem);line-height:1.15;color:#fff}
+.hl-tx > span.hl-sum{color:rgba(255,255,255,.9);font-size:1.02rem;line-height:1.5}
+.hl-more{font-family:var(--display);font-weight:700;font-size:.95rem;color:#FFB547}
+.hl-ctl{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:18px}
+.hl-dots{display:flex;flex-wrap:wrap;gap:4px}
+.hl-dots button{width:28px;height:28px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center}
+.hl-dots button::before{content:"";width:10px;height:10px;border-radius:999px;background:var(--line);transition:width .3s,background .3s}
+.hl-dots button[aria-current=true]::before{width:24px;background:var(--green)}
+.hl-btns{display:flex;gap:8px}
+.hl-btns button,.cal-head button{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--surface);color:var(--heading);cursor:pointer;display:grid;place-items:center;transition:background .2s,color .2s,border-color .2s}
+.hl-btns button:hover,.cal-head button:hover{background:var(--navy);border-color:var(--navy);color:#fff}
+.hl-btns svg,.cal-head svg{width:20px;height:20px}
+.hev{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.cal{padding:22px;border-radius:24px;background:var(--glass);border:1px solid var(--glass-b);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);box-shadow:inset 0 1px 0 var(--glass-hi),0 24px 50px -30px rgba(1,44,96,.45)}
+.cal-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.cal-head b{font-family:var(--display);font-size:1.2rem;color:var(--heading)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.cal-grid .dow{font-family:var(--display);font-size:.72rem;font-weight:700;letter-spacing:.06em;color:var(--muted);text-transform:uppercase;padding:6px 0}
+.cal-grid .d{aspect-ratio:1;display:grid;place-items:center;border-radius:12px;font-family:var(--display);font-weight:600;font-size:.95rem;color:var(--fg);text-decoration:none}
+.cal-grid .d.today{box-shadow:inset 0 0 0 2px var(--orange)}
+.cal-grid a.d.ev{background:var(--green);color:#fff}
+.cal-grid a.d.ev.past{background:var(--chip);color:var(--green-ink)}
+.cal-grid a.d:hover{transform:scale(1.06)}
+.cal-grid a.d:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.cal-key{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px;font-size:.86rem;color:var(--muted)}
+.cal-key span{display:inline-flex;align-items:center;gap:7px}
+.cal-key i{width:12px;height:12px;border-radius:4px;background:var(--green)}
+.cal-key i.past{background:var(--chip);box-shadow:inset 0 0 0 1px var(--green-ink)}.cal-key i.today{background:none;box-shadow:inset 0 0 0 2px var(--orange)}
+.hev-h{font-size:1.3rem;margin-bottom:16px}
+.hev-list{display:grid;gap:12px}
+.hev-item{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;padding:14px 18px;border-radius:18px;background:var(--glass);border:1px solid var(--glass-b);box-shadow:inset 0 1px 0 var(--glass-hi),0 18px 40px -30px rgba(1,44,96,.5);text-decoration:none;color:inherit;transition:transform .3s}
+.hev-item:hover{transform:translateX(4px)}
+.hev-item:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+.hev-item .c-date{position:static;box-shadow:none;border:1px solid var(--line);min-width:64px}
+.hev-item b{display:block;font-family:var(--display);font-size:1.1rem;color:var(--heading);line-height:1.25}
+.hev-item small{color:var(--muted);font-size:.92rem}
+.tm-grid{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 44px)/3);gap:22px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 14px}
+.tm-grid:focus-visible{outline:3px solid var(--orange);outline-offset:4px}
+.tm{scroll-snap-align:start;margin:0;padding:28px;border-radius:22px;background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column;gap:18px;min-width:0}
+.tm blockquote{margin:0;font-size:1.06rem;line-height:1.6;color:var(--fg)}
+.tm blockquote::before{content:"\201C";display:block;font-family:var(--display);font-weight:800;font-size:3.2rem;line-height:.7;color:var(--orange);margin-bottom:6px}
+.tm figcaption{display:flex;gap:12px;align-items:center;margin-top:auto}
+.tm figcaption img,.tm .av{width:48px;height:48px;border-radius:50%;object-fit:cover;flex:none;background:var(--chip)}
+.tm figcaption b{display:block;font-family:var(--display);color:var(--heading)}
+.tm figcaption small{color:var(--muted);font-size:.9rem}
+.tm.ph{border:2px dashed var(--line);background:var(--glass)}
+.tm.ph blockquote,.tm.ph figcaption b{color:var(--muted)}
+.tm.ph figcaption small{font-family:var(--display);font-weight:700;font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--orange-ink)}
+@media (max-width:980px){.tm-grid{grid-auto-columns:calc((100% - 22px)/2)}.hev{grid-template-columns:1fr}.cal{max-width:460px}}
+@media (max-width:620px){.tm-grid{grid-auto-columns:88%}.hl-slide{aspect-ratio:4/5;min-height:0;max-height:520px}.cal{padding:16px}}
+@media (prefers-reduced-motion:reduce){.hl-track{scroll-behavior:auto}}
 .car-list{display:grid;gap:16px}
 .car-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 24px;align-items:center;padding:22px 26px;border-radius:22px;background:var(--glass);border:1px solid var(--glass-b);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);box-shadow:inset 0 1px 0 var(--glass-hi),0 24px 50px -30px rgba(1,44,96,.45);text-decoration:none;color:inherit;transition:transform .4s cubic-bezier(.2,.8,.2,1),box-shadow .4s}
 .car-card:hover{transform:translateY(-3px);box-shadow:inset 0 1px 0 var(--glass-hi),0 34px 60px -28px rgba(1,44,96,.6)}
@@ -972,6 +1033,22 @@ a.ob:hover{transform:translateY(-3px);box-shadow:0 12px 28px -14px rgba(1,44,96,
   </div>
 </section>
 
+<section class="sec" id="home-highlights" aria-labelledby="hl-title" style="padding-top:0">
+  <div class="wrap">
+    <div class="split-head">
+      <div><span class="eyebrow">Happening at ASCA</span><h2 id="hl-title">News, activities and photos</h2></div>
+      <a class="btn btn-navy" href="#gallery">Open the gallery <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    </div>
+    <div class="hl" id="hl" role="region" aria-roledescription="carousel" aria-label="News, activities and photos">
+      <div class="hl-track" id="hl-track" tabindex="0"><a class="hl-slide" href="#gallery"><img src="img/gallery/g01.jpg" alt="" loading="lazy" decoding="async"><span class="hl-tx"><span class="hl-tag">From our gallery</span><span class="hl-more">See the gallery →</span></span></a><a class="hl-slide" href="#gallery"><img src="img/gallery/g04.jpg" alt="" loading="lazy" decoding="async"><span class="hl-tx"><span class="hl-tag">From our gallery</span><span class="hl-more">See the gallery →</span></span></a><a class="hl-slide" href="#gallery"><img src="img/gallery/g07.jpg" alt="" loading="lazy" decoding="async"><span class="hl-tx"><span class="hl-tag">From our gallery</span><span class="hl-more">See the gallery →</span></span></a><a class="hl-slide" href="#gallery"><img src="img/gallery/g10.jpg" alt="" loading="lazy" decoding="async"><span class="hl-tx"><span class="hl-tag">From our gallery</span><span class="hl-more">See the gallery →</span></span></a><a class="hl-slide" href="#gallery"><img src="img/gallery/g13.jpg" alt="" loading="lazy" decoding="async"><span class="hl-tx"><span class="hl-tag">From our gallery</span><span class="hl-more">See the gallery →</span></span></a></div>
+      <div class="hl-ctl">
+        <div class="hl-dots" id="hl-dots"></div>
+        <div class="hl-btns"><button type="button" id="hl-pause" aria-label="Pause the slides" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button><button type="button" id="hl-prev" aria-label="Previous slide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><button type="button" id="hl-next" aria-label="Next slide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section class="sec band" id="impact" aria-labelledby="impact-title">
   <div class="wrap">
     <span class="eyebrow">Why now</span>
@@ -989,7 +1066,7 @@ a.ob:hover{transform:translateY(-3px);box-shadow:0 12px 28px -14px rgba(1,44,96,
 <section class="sec" id="home-work" aria-labelledby="hw-title">
   <div class="wrap">
     <div class="split-head">
-      <div><span class="eyebrow">What we do</span><h2 id="hw-title">We train, test, document and advise</h2></div>
+      <div><span class="eyebrow">Our programmes</span><h2 id="hw-title">We train, test, document and advise</h2></div>
       <a class="btn btn-navy" href="#work">Explore our work <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
     </div>
     <div class="mini-grid stagger">
@@ -999,6 +1076,23 @@ a.ob:hover{transform:translateY(-3px);box-shadow:0 12px 28px -14px rgba(1,44,96,
       <a class="prog mini" href="#work"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 7h14M7 7l-3 7a3 3 0 0 0 6 0L7 7zM17 7l-3 7a3 3 0 0 0 6 0l-3-7zM8 21h8"/></svg></div><span class="pn">Programme 4</span><h3>Policy and Governance</h3></a>
       <a class="prog mini" href="#work"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg></div><span class="pn">Programme 5</span><h3>Responsible AI at Work</h3></a>
       <a class="prog mini pillar-mini" href="#consumers"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></div><span class="pn">Cross-cutting pillar</span><h3>Safe AI for Consumers</h3></a>
+    </div>
+  </div>
+</section>
+
+<section class="sec tint" id="home-events" aria-labelledby="hev-title">
+  <div class="wrap">
+    <div class="split-head">
+      <div><span class="eyebrow">Events calendar</span><h2 id="hev-title">What is coming up</h2></div>
+      <a class="btn btn-navy" href="#events">All events <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    </div>
+    <div class="hev">
+      <div class="cal" id="hcal" aria-label="Events calendar"></div>
+      <div>
+        <h3 class="hev-h" id="hev-h">Upcoming events</h3>
+        <div class="hev-list" id="hev-list"></div>
+        <div class="empty" id="hev-empty"><b>No upcoming events are scheduled yet</b><p>Trainings, talks and workshops we plan will appear here and on the calendar.</p></div>
+      </div>
     </div>
   </div>
 </section>
@@ -1056,6 +1150,15 @@ a.ob:hover{transform:translateY(-3px);box-shadow:0 12px 28px -14px rgba(1,44,96,
       </article>
     </div>
 
+  </div>
+</section>
+
+<section class="sec" id="home-testimonials" aria-labelledby="tm-title">
+  <div class="wrap">
+    <div class="split-head">
+      <div><span class="eyebrow">Testimonials</span><h2 id="tm-title">What people say about our work</h2></div>
+    </div>
+    <div class="tm-grid" id="tm-grid" tabindex="0"><figure class="tm ph"><blockquote>Testimonial to be added.</blockquote><figcaption><span class="av" aria-hidden="true"></span><span><b>Name to be added</b><small>Placeholder</small></span></figcaption></figure><figure class="tm ph"><blockquote>Testimonial to be added.</blockquote><figcaption><span class="av" aria-hidden="true"></span><span><b>Name to be added</b><small>Placeholder</small></span></figcaption></figure><figure class="tm ph"><blockquote>Testimonial to be added.</blockquote><figcaption><span class="av" aria-hidden="true"></span><span><b>Name to be added</b><small>Placeholder</small></span></figcaption></figure></div>
   </div>
 </section>
 
@@ -2061,6 +2164,43 @@ a.ob:hover{transform:translateY(-3px);box-shadow:0 12px 28px -14px rgba(1,44,96,
     if(!window.__cmsSend){st.textContent='Thank you. This form is not connected to an inbox yet, so your message was not sent.';return}
     var sb=cf.querySelector('button[type=submit]');sb.disabled=true;st.textContent='Sending your message…';
     var F=cf.elements;window.__cmsSend({name:F['name'].value.trim(),email:F['email'].value.trim(),organisation:F['org'].value.trim(),interest:F['topic'].value,message:F['message'].value.trim()}).then(function(){st.textContent='Thank you. Your message has been sent to the ASCA team.';cf.reset()},function(){st.textContent='Sorry, your message could not be sent. Please try again in a moment.'}).then(function(){sb.disabled=false})});
+  // home carousel
+  (function(){var tr=document.getElementById('hl-track'),dots=document.getElementById('hl-dots'),pz=document.getElementById('hl-pause');if(!tr)return;
+    var n=0,cur=0,timer=null,paused=false,hover=false;
+    function go(i,instant){n=tr.children.length;if(!n)return;cur=(i+n)%n;tr.scrollTo({left:tr.children[cur].offsetLeft-tr.offsetLeft,behavior:instant||reduce?'auto':'smooth'});mark()}
+    function mark(){[].forEach.call(dots.children,function(d,i){d.setAttribute('aria-current',i===cur?'true':'false')})}
+    function tick(){clearInterval(timer);if(reduce||paused)return;timer=setInterval(function(){var v=document.querySelector('.view[data-view="home"]');if(hover||document.hidden||!v||v.hidden||tr.children.length<2)return;go(cur+1)},6000)}
+    function init(){n=tr.children.length;dots.textContent='';[].forEach.call(tr.children,function(s,i){s.setAttribute('role','group');s.setAttribute('aria-roledescription','slide');s.setAttribute('aria-label',(i+1)+' of '+n);var b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Go to slide '+(i+1));b.addEventListener('click',function(){go(i)});dots.appendChild(b)});
+      document.getElementById('hl').classList.toggle('one',n<2);[].forEach.call(document.querySelectorAll('.hl-ctl'),function(c){c.hidden=n<2});cur=0;tr.scrollLeft=0;mark();tick()}
+    document.getElementById('hl-prev').addEventListener('click',function(){go(cur-1)});document.getElementById('hl-next').addEventListener('click',function(){go(cur+1)});
+    if(reduce)pz.hidden=true;pz.addEventListener('click',function(){paused=!paused;pz.setAttribute('aria-pressed',String(paused));pz.setAttribute('aria-label',paused?'Play the slides':'Pause the slides');tick()});
+    var hl=document.getElementById('hl');hl.addEventListener('mouseenter',function(){hover=true});hl.addEventListener('mouseleave',function(){hover=false});hl.addEventListener('focusin',function(){hover=true});hl.addEventListener('focusout',function(){hover=false});
+    tr.addEventListener('keydown',function(e){if(e.key==='ArrowRight'){e.preventDefault();go(cur+1)}if(e.key==='ArrowLeft'){e.preventDefault();go(cur-1)}});
+    var st;tr.addEventListener('scroll',function(){clearTimeout(st);st=setTimeout(function(){var w=tr.clientWidth||1,i=Math.round(tr.scrollLeft/w);if(i!==cur&&i<tr.children.length){cur=i;mark()}},120)},{passive:true});
+    window.__carInit=init;init()})();
+  // home events calendar
+  (function(){var box=document.getElementById('hcal'),list=document.getElementById('hev-list');if(!box)return;
+    var MN=['January','February','March','April','May','June','July','August','September','October','November','December'],MS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],EV=[],now=new Date(),y=now.getFullYear(),m=now.getMonth();
+    function iso(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+    function mk(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+    function draw(){box.textContent='';var today=iso(new Date()),hd=mk('div','cal-head'),pv=mk('button'),nx=mk('button'),ttl=mk('b',null,MN[m]+' '+y);ttl.setAttribute('aria-live','polite');
+      pv.type=nx.type='button';pv.setAttribute('aria-label','Previous month');nx.setAttribute('aria-label','Next month');
+      pv.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';nx.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+      pv.addEventListener('click',function(){m--;if(m<0){m=11;y--}draw();box.querySelector('button').focus()});nx.addEventListener('click',function(){m++;if(m>11){m=0;y++}draw();box.querySelectorAll('button')[1].focus()});
+      hd.appendChild(pv);hd.appendChild(ttl);hd.appendChild(nx);box.appendChild(hd);
+      var g=mk('div','cal-grid');['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(function(d){g.appendChild(mk('span','dow',d))});
+      var first=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate(),i;for(i=0;i<first;i++)g.appendChild(mk('span'));
+      for(i=1;i<=days;i++){var k=y+'-'+('0'+(m+1)).slice(-2)+'-'+('0'+i).slice(-2),on=EV.filter(function(e){return e.d===k}),c;
+        if(on.length){c=mk('a','d ev'+(k<today?' past':''),String(i));c.href='#event/'+on[0].id;c.setAttribute('aria-label',i+' '+MN[m]+': '+on.map(function(e){return e.title}).join(', '));c.title=on.map(function(e){return e.title}).join(', ')}
+        else c=mk('span','d',String(i));if(k===today)c.className+=' today';g.appendChild(c)}
+      box.appendChild(g);var key=mk('div','cal-key');[['','Upcoming event'],['past','Past event'],['today','Today']].forEach(function(x){var s=mk('span'),ic=mk('i',x[0]);s.appendChild(ic);s.appendChild(document.createTextNode(x[1]));key.appendChild(s)});box.appendChild(key)}
+    function item(e){var a=mk('a','hev-item');a.href='#event/'+e.id;var p=e.d.split('-'),d=mk('span','c-date');d.appendChild(mk('b',null,String(+p[2])));d.appendChild(mk('small',null,MS[+p[1]-1]+' '+p[0]));var t=mk('span');t.appendChild(mk('b',null,e.title));if(e.location)t.appendChild(mk('small',null,e.location));a.appendChild(d);a.appendChild(t);return a}
+    window.__calSet=function(evs){EV=(evs||[]).filter(function(e){return e.event_date}).map(function(e){return {id:e.id,title:e.title,location:e.location,d:String(e.event_date).slice(0,10)}});
+      var today=iso(new Date()),up=EV.filter(function(e){return e.d>=today}).sort(function(a,b){return a.d<b.d?-1:1}),past=EV.filter(function(e){return e.d<today}).sort(function(a,b){return a.d<b.d?1:-1});
+      list.textContent='';var show=up.length?up.slice(0,4):past.slice(0,3);show.forEach(function(e){list.appendChild(item(e))});
+      document.getElementById('hev-h').textContent=up.length||!past.length?'Upcoming events':'Recent events';document.getElementById('hev-empty').hidden=!!show.length;
+      if(up.length){var p=up[0].d.split('-');y=+p[0];m=+p[1]-1}draw()};
+    draw()})();
   // careers application form
   var af=document.getElementById('aform');
   if(af)af.addEventListener('submit',function(e){e.preventDefault();var ok=true;['af-name','af-email','af-msg'].forEach(function(id){var el=document.getElementById(id),bad=!el.value.trim()||(el.type==='email'&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(el.value));el.setAttribute('aria-invalid',bad?'true':'false');if(bad&&ok){el.focus();ok=false}});

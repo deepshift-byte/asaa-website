@@ -7,7 +7,8 @@
   var TYPES=[['video','Video'],['audio','Audio'],['pdf','PDF'],['article','Article'],['link','Link']];
   var KINDS=[['internship','Internship'],['job','Job'],['volunteer','Volunteer']],STATUSES=[['new','New'],['reviewed','Reviewed'],['shortlisted','Shortlisted'],['declined','Declined']];
   function nameOf(list,v){var n=v;list.forEach(function(t){if(t[0]===v)n=t[1]});return n}
-  var NAV=[['dashboard','Dashboard'],['messages','Messages'],['pages','Pages and sections'],['menu','Menu'],['gallery','Gallery'],['events','Events'],['resources','Resources'],['careers','Careers'],['applications','Applications'],['settings','Settings']];
+  var NAV=[['dashboard','Dashboard'],['messages','Messages'],['pages','Pages and sections'],['menu','Menu'],['highlights','Home carousel'],['testimonials','Testimonials'],['gallery','Gallery'],['events','Events'],['resources','Resources'],['careers','Careers'],['applications','Applications'],['settings','Settings']];
+  var HKINDS=[['news','News'],['activity','Activity'],['photo','Photo']];
 
   /* ---------- helpers ---------- */
   function el(tag,props,kids){var e=document.createElement(tag);if(props)Object.keys(props).forEach(function(k){var v=props[k];if(v==null||v===false)return;
@@ -114,7 +115,7 @@
     var stats=el('div',{class:'grid stats'}),latest=el('div',{class:'card'},[el('h2',{text:'Latest messages'}),el('p',{text:'Sent through the Contact us form.'})]);m.appendChild(stats);m.appendChild(latest);
     m.appendChild(el('div',{class:'card'},[el('h2',{text:'How it works'}),el('p',{text:'Two places do everything.'}),
       el('p',{},[el('b',{text:'Edit the website '}),'opens the live site in edit mode. Click any text to change it, click an image to replace it, and use the small toolbar on each section to move, hide, add or delete sections. Press Save changes when you are done.']),
-      el('p',{style:'margin-top:10px'},[el('b',{text:'This portal '}),'holds everything else: messages, pages, the menu, gallery photos, events, resources, careers, applications and settings.'])]));
+      el('p',{style:'margin-top:10px'},[el('b',{text:'This portal '}),'holds everything else: messages, pages, the menu, the home page carousel, testimonials, gallery photos, events, resources, careers, applications and settings.'])]));
     Promise.all([SB.select('messages','select=id,name,email,message,is_read,created_at&archived=eq.false&order=created_at.desc'),SB.select('events','select=id'),SB.select('resources','select=id'),SB.select('gallery','select=id'),SB.select('pages','select=id'),SB.select('applications','select=id&status=eq.new').catch(function(){return []}),SB.select('careers','select=id').catch(function(){return []})]).then(function(r){
       var unread=r[0].filter(function(x){return !x.is_read}).length;
       [[unread,'Unread messages','messages',unread>0],[r[5].length,'New applications','applications',r[5].length>0],[r[6].length,'Career openings','careers'],[r[1].length,'Events','events'],[r[2].length,'Resources','resources'],[r[3].length,'Gallery photos','gallery'],[r[4].length,'Extra pages','pages']].forEach(function(s){stats.appendChild(el('a',{class:'stat'+(s[3]?' hot':''),href:'#'+s[2]},[el('b',{text:String(s[0])}),el('span',{text:s[1]})]))});
@@ -266,6 +267,43 @@
         if((v==='video'||v==='audio')&&!row.file&&!row.link||v==='pdf'&&!row.file||v==='link'&&!row.link){toast(c.need,true);return}
         (id?SB.update('resources','id=eq.'+id,row):SB.insert('resources',row)).then(function(){toast('Resource saved');location.hash='#resources'}).catch(fail)});
       m.appendChild(f);t.focus()}).catch(fail)}
+
+  /* ---------- home carousel ---------- */
+  function sortBtns(table,list,i,again){function sw(j){var a=list[i],b=list[j];Promise.all([SB.update(table,'id=eq.'+a.id,{sort:j}),SB.update(table,'id=eq.'+b.id,{sort:i})]).then(again).catch(fail)}
+    return [btn('↑','ghost sm',function(){sw(i-1)},{'aria-label':'Move up',disabled:i===0}),btn('↓','ghost sm',function(){sw(i+1)},{'aria-label':'Move down',disabled:i===list.length-1})]}
+  function renumber(table,list){var bad=list.some(function(x,i){return x.sort!==i});return bad?Promise.all(list.map(function(x,i){x.sort=i;return SB.update(table,'id=eq.'+x.id,{sort:i})})):Promise.resolve()}
+  VIEWS.highlights=function(arg){if(arg==='new'||arg.indexOf('edit/')===0)return hlForm(arg==='new'?null:arg.slice(5));
+    var m=page('Home carousel','The sliding news, activities and photos near the top of the home page. Until you add slides here, the site shows photos from the gallery.',[el('a',{class:'btn green',href:'#highlights/new',text:'+ New slide'})]);var card=el('div',{class:'card'});m.appendChild(card);
+    SB.select('highlights','select=*&order=sort,created_at.desc').then(function(list){if(!list.length){card.appendChild(empty('No slides yet','Use New slide to add a news brief, an activity or a photo.'));return}
+      return renumber('highlights',list).then(function(){var rows=el('div',{class:'rows'});
+      list.forEach(function(x,i){rows.appendChild(el('div',{class:'row'},[x.image?el('img',{class:'th',src:x.image,alt:''}):el('span',{class:'th'}),el('div',{class:'t'},[el('b',{text:x.title||'(photo only)'}),el('small',{text:x.summary||''})]),
+        el('span',{class:'pill',text:nameOf(HKINDS,x.kind)}),x.published?null:el('span',{class:'pill off',text:'Draft'})].concat(sortBtns('highlights',list,i,function(){VIEWS.highlights('')}),[el('a',{class:'btn sm',href:'#highlights/edit/'+x.id,text:'Edit'}),
+        btn('Delete','red sm',function(){if(confirm('Delete this slide?'))SB.remove('highlights','id=eq.'+x.id).then(function(){toast('Slide deleted');VIEWS.highlights('')}).catch(fail)})])))});card.appendChild(rows)})}).catch(fail)};
+  function hlForm(id){(id?SB.select('highlights','select=*&id=eq.'+id):Promise.resolve([{}])).then(function(r){var x=r[0]||{},m=page(id?'Edit slide':'New slide','A slide needs a photo, a title, or both.');
+      var f=el('form',{class:'card'}),k=field(f,'Type','select',x.kind||'news',{options:HKINDS}),t=field(f,'Title','text',x.title,{maxlength:160,placeholder:'For example: Teachers trained in Kampala'}),sum=field(f,'Brief','textarea',x.summary,{maxlength:400,hint:'One or two sentences. Optional.'});sum.style.minHeight='70px';
+      var img=imageField(f,'Photo',x.image,'highlights'),link=field(f,'Link (optional)','text',x.link,{placeholder:'https://… or #events',hint:'Where the slide goes when clicked. Use #events, #gallery, #resources and so on for pages of this site.'}),pub=check(f,'Published (visible on the website)',id?x.published:true);
+      f.appendChild(el('div',{class:'formrow'},[el('button',{class:'btn green',type:'submit',text:id?'Save slide':'Add slide'}),el('a',{class:'btn ghost',href:'#highlights',text:'Cancel'})]));
+      f.addEventListener('submit',function(e){e.preventDefault();var row={kind:k.value,title:t.value.trim()||null,summary:sum.value.trim()||null,image:img.get()||null,link:link.value.trim()||null,published:pub.checked};
+        if(!row.title&&!row.image){toast('Add a photo or a title',true);return}if(row.link&&!/^(https?:\/\/|#)/i.test(row.link)){toast('The link must start with https:// or #',true);link.focus();return}
+        if(!id)row.sort=9999;(id?SB.update('highlights','id=eq.'+id,row):SB.insert('highlights',row)).then(function(){toast('Slide saved');location.hash='#highlights'}).catch(fail)});
+      m.appendChild(f);t.focus()}).catch(fail)}
+
+  /* ---------- testimonials ---------- */
+  VIEWS.testimonials=function(arg){if(arg==='new'||arg.indexOf('edit/')===0)return tmForm(arg==='new'?null:arg.slice(5));
+    var m=page('Testimonials','What people say about ASCA, shown on the home page. Only add words a real person gave you and agreed to publish.',[el('a',{class:'btn green',href:'#testimonials/new',text:'+ New testimonial'})]);var card=el('div',{class:'card'});m.appendChild(card);
+    SB.select('testimonials','select=*&order=sort,created_at.desc').then(function(list){if(!list.length){card.appendChild(empty('No testimonials yet','Until you add one, the home page shows placeholder cards.'));return}
+      return renumber('testimonials',list).then(function(){var rows=el('div',{class:'rows'});
+      list.forEach(function(x,i){rows.appendChild(el('div',{class:'row'},[x.photo?el('img',{class:'th',src:x.photo,alt:''}):el('span',{class:'th'}),el('div',{class:'t'},[el('b',{text:x.name+(x.role?', '+x.role:'')}),el('small',{text:x.quote.slice(0,140)})]),
+        x.published?null:el('span',{class:'pill off',text:'Draft'})].concat(sortBtns('testimonials',list,i,function(){VIEWS.testimonials('')}),[el('a',{class:'btn sm',href:'#testimonials/edit/'+x.id,text:'Edit'}),
+        btn('Delete','red sm',function(){if(confirm('Delete the testimonial from '+x.name+'?'))SB.remove('testimonials','id=eq.'+x.id).then(function(){toast('Testimonial deleted');VIEWS.testimonials('')}).catch(fail)})])))});card.appendChild(rows)})}).catch(fail)};
+  function tmForm(id){(id?SB.select('testimonials','select=*&id=eq.'+id):Promise.resolve([{}])).then(function(r){var x=r[0]||{},m=page(id?'Edit testimonial':'New testimonial','');
+      var f=el('form',{class:'card'}),qt=field(f,'What they said','textarea',x.quote,{required:true,maxlength:700}),two=el('div',{class:'two'}),a=el('div'),b=el('div');two.appendChild(a);two.appendChild(b);f.appendChild(two);
+      var nm=field(a,'Name','text',x.name,{required:true,maxlength:120}),ro=field(b,'Role or organisation (optional)','text',x.role,{maxlength:160,placeholder:'For example: Teacher, Kampala'}),ph=imageField(f,'Photo (optional)',x.photo,'testimonials'),pub=check(f,'Published (visible on the website)',id?x.published:true);
+      f.appendChild(el('div',{class:'formrow'},[el('button',{class:'btn green',type:'submit',text:id?'Save testimonial':'Add testimonial'}),el('a',{class:'btn ghost',href:'#testimonials',text:'Cancel'})]));
+      f.addEventListener('submit',function(e){e.preventDefault();var row={quote:qt.value.trim(),name:nm.value.trim(),role:ro.value.trim()||null,photo:ph.get()||null,published:pub.checked};
+        if(!row.quote||!row.name){toast('Add what they said and their name',true);return}
+        if(!id)row.sort=9999;(id?SB.update('testimonials','id=eq.'+id,row):SB.insert('testimonials',row)).then(function(){toast('Testimonial saved');location.hash='#testimonials'}).catch(fail)});
+      m.appendChild(f);qt.focus()}).catch(fail)}
 
   /* ---------- careers ---------- */
   var carKind='all';
